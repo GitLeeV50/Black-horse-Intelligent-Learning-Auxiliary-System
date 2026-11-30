@@ -29,3 +29,10 @@ data/load-errors.log
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Archived Part 1 intermediate docs & logs (local reference only)
+_legacy_part1/
+
+# Apache Derby embedded runtime files (Part 2)
+derby.log
+db/
