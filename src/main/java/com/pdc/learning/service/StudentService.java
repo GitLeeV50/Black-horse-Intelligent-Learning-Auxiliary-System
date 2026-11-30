@@ -60,8 +60,9 @@ public class StudentService {
     }
 
     public List<Student> listByClass(long classId) {
+        session.requireLoggedIn();
         SchoolClass schoolClass = findClassOrThrow(classId);
-        if (session.isTeacher() && !teachesClass(schoolClass.getId())) {
+        if (!session.isAdmin() && (!session.isTeacher() || !teachesClass(schoolClass.getId()))) {
             throw new BusinessException("无权查看该班级的学生");
         }
         List<Student> result = studentRepository.findAll(

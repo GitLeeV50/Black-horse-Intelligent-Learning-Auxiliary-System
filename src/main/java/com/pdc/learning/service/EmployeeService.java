@@ -45,6 +45,7 @@ public class EmployeeService {
 
     public List<Employee> search(String keyword, Long departmentId, Role role,
                                  EmployeeStatus status) {
+        session.requireLoggedIn();
         String needle = keyword == null ? "" : keyword.trim().toLowerCase();
         List<Employee> result = employeeRepository.findAll(employee ->
                 (needle.isEmpty()

@@ -1,21 +1,32 @@
 @echo off
 rem ===================================================================
 rem  Black-horse Intelligent Learning Auxiliary System - launcher
-rem  Double-click the shortcut "Æô¶¯ÏîÄ¿" (or this file) to start.
+rem  Double-click the shortcut "å¯åŠ¨é¡¹ç›®" (or this file) to start.
 rem ===================================================================
 setlocal
 cd /d "%~dp0"
 
-rem ---- ´°¿Ú±êÌâ£¨±ØÐëÔÚ chcp Ö®Ç°ÉèÖÃ£¬·ñÔòÖÐÎÄ»á±»¸ÄÂëÒ³´ò¶Ï£© ----
-title ºÚÂíÖÇÄÜÑ§Ï°¸¨ÖúÏµÍ³ ¡¤ COMP603 Project 1
+rem ---- çª—å£æ ‡é¢˜ï¼ˆå¿…é¡»åœ¨ chcp ä¹‹å‰è®¾ç½®ï¼Œå¦åˆ™ä¸­æ–‡ä¼šè¢«æ”¹ç é¡µæ‰“æ–­ï¼‰ ----
+title é»‘é©¬æ™ºèƒ½å­¦ä¹ è¾…åŠ©ç³»ç»Ÿ Â· COMP603 Project 1
 
-rem ---- 1. Locate JDK 21 (Temurin installed under D:\dev) ----
-if exist "D:\dev\jdk21-current\bin\java.exe" (
+rem ---- 1. Locate Java (prefer JAVA_HOME, then PATH) ----
+set "JAVA_EXE="
+if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" (
+    set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+)
+if not defined JAVA_EXE (
+    where java >nul 2>&1
+    if not errorlevel 1 (
+        set "JAVA_EXE=java"
+    )
+)
+if not defined JAVA_EXE if exist "D:\dev\jdk21-current\bin\java.exe" (
     set "JAVA_HOME=D:\dev\jdk21-current"
+    set "JAVA_EXE=D:\dev\jdk21-current\bin\java.exe"
     set "PATH=D:\dev\jdk21-current\bin;%PATH%"
-) else (
-    echo [!] JDK 21 not found at D:\dev\jdk21-current
-    echo     The project requires Java 21. Please install it or edit this file.
+)
+if not defined JAVA_EXE (
+    echo [!] Java 21+ not found. Please set JAVA_HOME or add java to PATH.
     pause
     exit /b 1
 )
@@ -26,7 +37,19 @@ chcp 65001 >nul
 rem ---- 3. Build the jar on first run (or after source changes) ----
 if not exist "target\learning-assistant.jar" (
     echo [*] target\learning-assistant.jar not found, building with Maven ...
-    call "D:\dev\apache-maven-3.9.16\bin\mvn.cmd" -s "D:\dev\settings.xml" -B -q clean package -DskipTests
+    set "MVN_CMD="
+    where mvn >nul 2>&1
+    if not errorlevel 1 (
+        set "MVN_CMD=mvn"
+    ) else if exist "D:\dev\apache-maven-3.9.16\bin\mvn.cmd" (
+        set "MVN_CMD=D:\dev\apache-maven-3.9.16\bin\mvn.cmd"
+    )
+    if not defined MVN_CMD (
+        echo [!] Maven not found. Please install Maven 3.9+ and add mvn to PATH.
+        pause
+        exit /b 1
+    )
+    call "%MVN_CMD%" -B -q clean package -DskipTests
     if errorlevel 1 (
         echo [!] Build failed. See the messages above.
         pause
@@ -38,7 +61,7 @@ if not exist "target\learning-assistant.jar" (
 rem ---- 4. Run (must start from project root: data/ is a relative path) ----
 echo [*] Starting the system ... (type Q at any menu to quit)
 echo.
-"%JAVA_HOME%\bin\java.exe" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar "target\learning-assistant.jar"
+"%JAVA_EXE%" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar "target\learning-assistant.jar"
 
 if errorlevel 1 (
     echo.

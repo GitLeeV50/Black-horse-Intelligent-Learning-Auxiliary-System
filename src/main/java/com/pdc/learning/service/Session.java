@@ -29,26 +29,31 @@ public class Session {
     }
 
     public boolean isAdmin() {
-        return currentUser != null && currentUser.getRole() == Role.ADMIN;
+        return currentUser != null && currentUser.isActive() && currentUser.getRole() == Role.ADMIN;
     }
 
     public boolean isTeacher() {
-        return currentUser != null && currentUser.getRole() == Role.TEACHER;
+        return currentUser != null && currentUser.isActive() && currentUser.getRole() == Role.TEACHER;
     }
 
-    public void requireAdmin() {
+    public void requireLoggedIn() {
         if (currentUser == null) {
             throw new BusinessException("请先登录");
         }
+        if (!currentUser.isActive()) {
+            throw new BusinessException("当前账号已被禁用，请重新登录");
+        }
+    }
+
+    public void requireAdmin() {
+        requireLoggedIn();
         if (!isAdmin()) {
             throw new BusinessException("仅管理员可执行此操作");
         }
     }
 
     public void requireTeacher() {
-        if (currentUser == null) {
-            throw new BusinessException("请先登录");
-        }
+        requireLoggedIn();
         if (!isTeacher()) {
             throw new BusinessException("仅教师可执行此操作");
         }

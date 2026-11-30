@@ -67,8 +67,9 @@ public class DataLoader {
     private void validateEmployees() {
         for (Employee employee : employeeRepository.findAll()) {
             if (departmentRepository.findById(employee.getDepartmentId()).isEmpty()) {
+                int line = employeeRepository.lineOf(employee.getId());
                 employeeRepository.removeInMemory(employee.getId());
-                diagnostics.add("employees.csv", employeeRepository.lineOf(employee.getId()),
+                diagnostics.add("employees.csv", line,
                         "reference", "departmentId=" + employee.getDepartmentId()
                                 + " 不存在，员工记录已移除");
             }
@@ -95,8 +96,9 @@ public class DataLoader {
         for (ClassCourse classCourse : classCourseRepository.findAll()) {
             if (!classRepository.findById(classCourse.getClassId()).isPresent()
                     || !courseRepository.findById(classCourse.getCourseId()).isPresent()) {
+                int line = classCourseRepository.lineOf(classCourse.getId());
                 classCourseRepository.removeInMemory(classCourse.getId());
-                diagnostics.add("class_courses.csv", classCourseRepository.lineOf(classCourse.getId()),
+                diagnostics.add("class_courses.csv", line,
                         "reference", "班级或课程引用不存在，开课记录已移除");
                 continue;
             }
@@ -116,8 +118,9 @@ public class DataLoader {
     private void validateStudents() {
         for (Student student : studentRepository.findAll()) {
             if (!classRepository.findById(student.getClassId()).isPresent()) {
+                int line = studentRepository.lineOf(student.getId());
                 studentRepository.removeInMemory(student.getId());
-                diagnostics.add("students.csv", studentRepository.lineOf(student.getId()),
+                diagnostics.add("students.csv", line,
                         "reference", "classId=" + student.getClassId() + " 不存在，学生记录已移除");
             }
         }
@@ -130,16 +133,17 @@ public class DataLoader {
         }
         Set<String> seen = new HashSet<>();
         for (Score score : scoreRepository.findAll()) {
+            int line = scoreRepository.lineOf(score.getId());
             if (!studentRepository.findById(score.getStudentId()).isPresent()) {
                 scoreRepository.removeInMemory(score.getId());
-                diagnostics.add("scores.csv", scoreRepository.lineOf(score.getId()),
+                diagnostics.add("scores.csv", line,
                         "reference", "studentId=" + score.getStudentId() + " 不存在，成绩已移除");
                 continue;
             }
             ClassCourse classCourse = classCourses.get(score.getClassCourseId());
             if (classCourse == null) {
                 scoreRepository.removeInMemory(score.getId());
-                diagnostics.add("scores.csv", scoreRepository.lineOf(score.getId()),
+                diagnostics.add("scores.csv", line,
                         "reference", "classCourseId=" + score.getClassCourseId()
                                 + " 不存在，成绩已移除");
                 continue;
@@ -147,7 +151,7 @@ public class DataLoader {
             String key = score.getStudentId() + ":" + classCourse.getCourseId();
             if (!seen.add(key)) {
                 scoreRepository.removeInMemory(score.getId());
-                diagnostics.add("scores.csv", scoreRepository.lineOf(score.getId()),
+                diagnostics.add("scores.csv", line,
                         "unique", "同一学生同一课程存在重复成绩，保留首条");
             }
         }
