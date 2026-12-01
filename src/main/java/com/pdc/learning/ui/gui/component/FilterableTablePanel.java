@@ -4,6 +4,7 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.pdc.learning.ui.gui.ThemeSupport;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -57,8 +58,12 @@ public class FilterableTablePanel extends JPanel {
         this.sorter = new TableRowSorter<>(model);
         table.setRowSorter(sorter);
 
-        JPanel topBar = new JPanel(new BorderLayout(8, 0));
+        JPanel topBar = new JPanel();
+        topBar.setLayout(new BoxLayout(topBar, BoxLayout.Y_AXIS));
         topBar.setOpaque(false);
+
+        JPanel searchRow = new JPanel(new BorderLayout(8, 0));
+        searchRow.setOpaque(false);
 
         JPanel leftBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         leftBar.setOpaque(false);
@@ -75,21 +80,26 @@ public class FilterableTablePanel extends JPanel {
             refreshFilter();
         });
 
-        this.filterControlsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        filterControlsPanel.setOpaque(false);
-
         leftBar.add(new JLabel("搜索："));
         leftBar.add(searchField);
         leftBar.add(clearButton);
-        leftBar.add(filterControlsPanel);
+
+        // 筛选控件独立成行：搜索行放不下时不再被 FlowLayout 挤出可视区域
+        this.filterControlsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        filterControlsPanel.setOpaque(false);
+        filterControlsPanel.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        filterControlsPanel.setVisible(false);
 
         this.statusCountLabel = new JLabel("共 0 条");
         statusCountLabel.setFont(ThemeSupport.FONT_SMALL);
         statusCountLabel.setForeground(ThemeSupport.TEXT_MUTED);
         statusCountLabel.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
 
-        topBar.add(leftBar, BorderLayout.CENTER);
-        topBar.add(statusCountLabel, BorderLayout.EAST);
+        searchRow.add(leftBar, BorderLayout.CENTER);
+        searchRow.add(statusCountLabel, BorderLayout.EAST);
+
+        topBar.add(searchRow);
+        topBar.add(filterControlsPanel);
 
         JScrollPane scrollPane = new JScrollPane(table);
         scrollPane.setBorder(BorderFactory.createLineBorder(ThemeSupport.BORDER_SUBTLE, 1));
@@ -117,6 +127,7 @@ public class FilterableTablePanel extends JPanel {
 
     public void addFilterControl(JComponent component) {
         filterControlsPanel.add(component);
+        filterControlsPanel.setVisible(filterControlsPanel.getComponentCount() > 0);
         filterControlsPanel.revalidate();
         filterControlsPanel.repaint();
     }
