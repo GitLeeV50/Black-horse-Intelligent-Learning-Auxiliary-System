@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620">
+  <defs>
+    <style>
+      .bg { fill: #F1F5F9; }
+      .win { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.5; }
+      .win-bar { fill: #1E293B; }
+      .input { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.2; }
+      .input-err { fill: #FEF2F2; stroke: #EF4444; stroke-width: 1.6; }
+      .btn-primary { fill: #2563EB; }
+      .btn-secondary { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; }
+      .err-banner { fill: #FEF2F2; stroke: #FECACA; stroke-width: 1; }
+      .tbl-head { fill: #F1F5F9; stroke: #CBD5E1; stroke-width: 1; }
+      .tbl-row { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1; }
+      .tbl-err-row { fill: #FFF1F2; stroke: #FECACA; stroke-width: 1; }
+      .t-title { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 15px; font-weight: bold; fill: #0F172A; }
+      .t-win { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #F8FAFC; font-weight: bold; }
+      .t-label { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #1E293B; font-weight: bold; }
+      .t-body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #334155; }
+      .t-muted { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 11px; fill: #64748B; }
+      .t-btn-w { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #FFFFFF; font-weight: bold; }
+      .t-err { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 11px; fill: #B91C1C; font-weight: bold; }
+      .t-ok { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 11px; fill: #15803D; font-weight: bold; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1000" height="620"/>
+  <text class="t-title" x="24" y="30">线框图 02：BatchScoreDialog 可视化批量录入成绩弹窗（UC-10a，v1 初版设计稿）</text>
+
+  <!-- Modal Dialog -->
+  <rect class="win" x="24" y="48" width="952" height="534" rx="8"/>
+  <rect class="win-bar" x="24" y="48" width="952" height="34" rx="8"/>
+  <rect class="win-bar" x="24" y="70" width="952" height="12"/>
+  <text class="t-win" x="40" y="70">BatchScoreDialog — 批量录入成绩（替代 Part 1 逐行输入 学号=分数）</text>
+  <circle cx="956" cy="65" r="6" fill="#EF4444"/>
+
+  <!-- Top Task Selection -->
+  <text class="t-label" x="48" y="114">1. 选择班级：</text>
+  <rect class="input" x="132" y="94" width="210" height="30" rx="4"/>
+  <text class="t-body" x="142" y="114">CLS-2026-01 计科2601 ▼</text>
+
+  <text class="t-label" x="362" y="114">2. 选择教学任务：</text>
+  <rect class="input" x="476" y="94" width="320" height="30" rx="4"/>
+  <text class="t-body" x="486" y="114">C002 程序设计基础（任课：李娜） ▼</text>
+
+  <rect class="btn-secondary" x="810" y="94" width="142" height="30" rx="4"/>
+  <text class="t-body" x="881" y="113" text-anchor="middle">刷新 / 加载名单</text>
+
+  <!-- Business Error Banner -->
+  <rect class="err-banner" x="48" y="136" width="904" height="32" rx="4"/>
+  <text class="t-err" x="62" y="156">! 二级业务提示条：例如“第 3 行学号 2026003 分数 105 超出 0–100 范围；其余合法记录已保存”</text>
+
+  <!-- Editable JTable -->
+  <rect class="tbl-head" x="48" y="180" width="904" height="34"/>
+  <text class="t-label" x="64" y="201">学号</text>
+  <text class="t-label" x="165" y="201">姓名</text>
+  <text class="t-label" x="260" y="201">学籍状态</text>
+  <text class="t-label" x="365" y="201">现有成绩</text>
+  <text class="t-label" x="490" y="201">新录入分数（可编辑单元格）</text>
+  <text class="t-label" x="720" y="201">实时校验 / 保存反馈</text>
+
+  <!-- Row 1: Valid New -->
+  <rect class="tbl-row" x="48" y="214" width="904" height="38"/>
+  <text class="t-body" x="64" y="237">2026001</text>
+  <text class="t-body" x="165" y="237">陈晨</text>
+  <text class="t-body" x="260" y="237">ACTIVE</text>
+  <text class="t-muted" x="365" y="237">88.0</text>
+  <rect class="input" x="490" y="220" width="150" height="26" rx="3"/>
+  <text class="t-body" x="502" y="237">92.5</text>
+  <text class="t-ok" x="720" y="237">✓ 格式有效（将更新为 92.5）</text>
+
+  <!-- Row 2: Blank (Skip) -->
+  <rect class="tbl-row" x="48" y="252" width="904" height="38"/>
+  <text class="t-body" x="64" y="275">2026002</text>
+  <text class="t-body" x="165" y="275">李雷</text>
+  <text class="t-body" x="260" y="275">ACTIVE</text>
+  <text class="t-muted" x="365" y="275">未录入</text>
+  <rect class="input" x="490" y="258" width="150" height="26" rx="3"/>
+  <text class="t-muted" x="502" y="275">（留空跳过）</text>
+  <text class="t-muted" x="720" y="275">— 未填写，本次跳过</text>
+
+  <!-- Row 3: Invalid (Inline Red Border) -->
+  <rect class="tbl-err-row" x="48" y="290" width="904" height="38"/>
+  <text class="t-body" x="64" y="313">2026003</text>
+  <text class="t-body" x="165" y="313">韩梅梅</text>
+  <text class="t-body" x="260" y="313">ACTIVE</text>
+  <text class="t-muted" x="365" y="313">75.0</text>
+  <rect class="input-err" x="490" y="296" width="150" height="26" rx="3"/>
+  <text class="t-err" x="502" y="313">105</text>
+  <text class="t-err" x="720" y="313">✗ 须为 0–100 之间的数字</text>
+
+  <!-- Row 4: Valid 0 -->
+  <rect class="tbl-row" x="48" y="328" width="904" height="38"/>
+  <text class="t-body" x="64" y="351">2026004</text>
+  <text class="t-body" x="165" y="351">赵敏</text>
+  <text class="t-body" x="260" y="351">ACTIVE</text>
+  <text class="t-muted" x="365" y="351">未录入</text>
+  <rect class="input" x="490" y="334" width="150" height="26" rx="3"/>
+  <text class="t-body" x="502" y="351">0</text>
+  <text class="t-ok" x="720" y="351">✓ 边界分 0.0 合法</text>
+
+  <!-- More rows placeholder -->
+  <rect class="tbl-row" x="48" y="366" width="904" height="140"/>
+  <text class="t-muted" x="500" y="438" text-anchor="middle">…… 其余本班学生列表（支持 Tab/Enter 顺畅向下录入） ……</text>
+
+  <!-- Bottom Action Bar -->
+  <text class="t-muted" x="48" y="544">待提交：2 条有效 ｜ 异常：1 条（存在异常时是否阻止提交或部分保存，待您评审确认）</text>
+
+  <rect class="btn-primary" x="738" y="522" width="110" height="36" rx="5"/>
+  <text class="t-btn-w" x="793" y="545" text-anchor="middle">保存全部</text>
+  <rect class="btn-secondary" x="860" y="522" width="92" height="36" rx="5"/>
+  <text class="t-body" x="906" y="545" text-anchor="middle">取消 (ESC)</text>
+
+  <text class="t-muted" x="24" y="604">注：保存成功后触发 DataChangeNotifier.publish(SCORE)，自动刷新主界面统计图表与学习预警。</text>
+</svg>

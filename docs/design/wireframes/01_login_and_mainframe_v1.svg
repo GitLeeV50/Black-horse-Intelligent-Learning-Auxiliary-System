@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  <defs>
+    <style>
+      .bg { fill: #F1F5F9; }
+      .win { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.5; }
+      .win-bar { fill: #1E293B; }
+      .top-bar { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1; }
+      .sidebar { fill: #F8FAFC; stroke: #E2E8F0; stroke-width: 1; }
+      .card { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; }
+      .input { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.2; }
+      .btn-primary { fill: #2563EB; }
+      .btn-secondary { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; }
+      .btn-danger { fill: #FEF2F2; stroke: #FCA5A5; stroke-width: 1; }
+      .nav-active { fill: #DBEAFE; stroke: #93C5FD; stroke-width: 1; }
+      .err-box { fill: #FEF2F2; stroke: #FECACA; stroke-width: 1; }
+      .hint-box { fill: #EFF6FF; stroke: #BFDBFE; stroke-width: 1; }
+      .tbl-head { fill: #F1F5F9; stroke: #CBD5E1; stroke-width: 1; }
+      .tbl-row { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1; }
+      .tbl-alt { fill: #F8FAFC; stroke: #E2E8F0; stroke-width: 1; }
+      .t-title { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 15px; font-weight: bold; fill: #0F172A; }
+      .t-win { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #F8FAFC; font-weight: bold; }
+      .t-sub { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #475569; }
+      .t-label { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #1E293B; font-weight: bold; }
+      .t-body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #334155; }
+      .t-muted { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 11px; fill: #64748B; }
+      .t-btn-w { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #FFFFFF; font-weight: bold; }
+      .t-err { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 11px; fill: #B91C1C; }
+      .t-blue { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #1D4ED8; font-weight: bold; }
+      .t-badge { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 11px; fill: #1E40AF; font-weight: bold; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect class="bg" x="0" y="0" width="1200" height="680"/>
+  <text class="t-title" x="24" y="30">线框图 01：LoginFrame 登录窗口 &amp; MainFrame 主工作台（v1 初版设计稿）</text>
+
+  <!-- ==================== LEFT: LoginFrame ==================== -->
+  <rect class="win" x="24" y="48" width="330" height="590" rx="8"/>
+  <rect class="win-bar" x="24" y="48" width="330" height="32" rx="8"/>
+  <rect class="win-bar" x="24" y="68" width="330" height="12"/>
+  <text class="t-win" x="38" y="69">LoginFrame — 系统登录</text>
+  <circle cx="336" cy="64" r="6" fill="#EF4444"/>
+
+  <text class="t-title" x="189" y="122" text-anchor="middle">黑马智能学习辅助系统</text>
+  <text class="t-muted" x="189" y="142" text-anchor="middle">Learning Assistant System (Derby + Swing)</text>
+
+  <!-- Inline Error Placeholder -->
+  <rect class="err-box" x="48" y="162" width="282" height="30" rx="4"/>
+  <text class="t-err" x="60" y="181">! 提示条占位：用户名或密码错误 / 账号已禁用</text>
+
+  <!-- Username -->
+  <text class="t-label" x="48" y="218">用户名（必填）</text>
+  <rect class="input" x="48" y="226" width="282" height="34" rx="4"/>
+  <text class="t-muted" x="58" y="247">admin / t01</text>
+
+  <!-- Password -->
+  <text class="t-label" x="48" y="284">密码（必填，支持回车登录）</text>
+  <rect class="input" x="48" y="292" width="282" height="34" rx="4"/>
+  <text class="t-muted" x="58" y="313">••••••••</text>
+
+  <!-- Buttons -->
+  <rect class="btn-primary" x="48" y="346" width="176" height="36" rx="5"/>
+  <text class="t-btn-w" x="136" y="369" text-anchor="middle">登录系统 (Enter)</text>
+  <rect class="btn-secondary" x="234" y="346" width="96" height="36" rx="5"/>
+  <text class="t-body" x="282" y="369" text-anchor="middle">退出系统</text>
+
+  <!-- Demo Hint Box -->
+  <rect class="hint-box" x="48" y="408" width="282" height="132" rx="6"/>
+  <text class="t-blue" x="60" y="430">演示账号参考（首次运行自动建库导入）</text>
+  <text class="t-body" x="60" y="454">• 管理员：admin / Admin@123</text>
+  <text class="t-body" x="60" y="476">• 教师：t01 ~ t04 / Teach@123</text>
+  <text class="t-muted" x="60" y="502">• 数据库：Apache Derby Embedded</text>
+  <text class="t-muted" x="60" y="522">• 保留 --cui 参数可启动旧版控制台</text>
+
+  <text class="t-muted" x="189" y="618" text-anchor="middle">关闭窗口 (X) 调用 shutdown() 释放 Derby</text>
+
+  <!-- ==================== RIGHT: MainFrame ==================== -->
+  <rect class="win" x="378" y="48" width="798" height="590" rx="8"/>
+  <rect class="win-bar" x="378" y="48" width="798" height="32" rx="8"/>
+  <rect class="win-bar" x="378" y="68" width="798" height="12"/>
+  <text class="t-win" x="394" y="69">MainFrame — 主工作台（由 WorkspaceFactory 按角色装配）</text>
+  <circle cx="1158" cy="64" r="6" fill="#EF4444"/>
+
+  <!-- Top Bar -->
+  <rect class="top-bar" x="379" y="80" width="796" height="48"/>
+  <text class="t-title" x="394" y="110">黑马智能学习辅助系统</text>
+  <rect x="610" y="92" width="170" height="24" rx="12" fill="#DBEAFE"/>
+  <text class="t-badge" x="695" y="108" text-anchor="middle">当前：系统管理员 (ADMIN)</text>
+
+  <rect class="btn-secondary" x="802" y="90" width="78" height="28" rx="4"/>
+  <text class="t-body" x="841" y="108" text-anchor="middle">修改密码</text>
+  <rect class="btn-secondary" x="888" y="90" width="78" height="28" rx="4"/>
+  <text class="t-body" x="927" y="108" text-anchor="middle">我的资料</text>
+  <rect class="btn-secondary" x="974" y="90" width="88" height="28" rx="4"/>
+  <text class="t-body" x="1018" y="108" text-anchor="middle">注销登录</text>
+  <rect class="btn-danger" x="1070" y="90" width="88" height="28" rx="4"/>
+  <text class="t-err" x="1114" y="108" text-anchor="middle">退出系统</text>
+
+  <!-- Left Grouped Sidebar -->
+  <rect class="sidebar" x="379" y="128" width="186" height="509"/>
+  <text class="t-muted" x="393" y="152">基础数据（管理员）</text>
+  <rect class="btn-secondary" x="391" y="160" width="162" height="30" rx="4"/>
+  <text class="t-body" x="405" y="179">部门管理 (UC-04)</text>
+  <rect class="btn-secondary" x="391" y="194" width="162" height="30" rx="4"/>
+  <text class="t-body" x="405" y="213">员工管理 (UC-05)</text>
+  <rect class="btn-secondary" x="391" y="228" width="162" height="30" rx="4"/>
+  <text class="t-body" x="405" y="247">课程目录 (UC-06/06a)</text>
+
+  <text class="t-muted" x="393" y="280">教学管理</text>
+  <rect class="btn-secondary" x="391" y="288" width="162" height="30" rx="4"/>
+  <text class="t-body" x="405" y="307">班级管理 (UC-07)</text>
+  <rect class="btn-secondary" x="391" y="322" width="162" height="30" rx="4"/>
+  <text class="t-body" x="405" y="341">教学任务 (UC-08)</text>
+  <rect class="nav-active" x="391" y="356" width="162" height="30" rx="4"/>
+  <text class="t-blue" x="405" y="375">▶ 学生管理 (UC-09)</text>
+
+  <text class="t-muted" x="393" y="408">成绩与分析</text>
+  <rect class="btn-secondary" x="391" y="416" width="162" height="30" rx="4"/>
+  <text class="t-body" x="405" y="435">成绩管理 (UC-10/10a)</text>
+  <rect class="btn-secondary" x="391" y="450" width="162" height="30" rx="4"/>
+  <text class="t-body" x="405" y="469">统计分析 (UC-11/12)</text>
+  <rect class="btn-secondary" x="391" y="484" width="162" height="30" rx="4"/>
+  <text class="t-body" x="405" y="503">学习预警 (UC-13)</text>
+
+  <rect x="391" y="534" width="162" height="86" rx="4" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text class="t-label" x="401" y="554">教师模式差异：</text>
+  <text class="t-muted" x="401" y="572">隐藏部门/员工/教学写操作</text>
+  <text class="t-muted" x="401" y="590">仅显示：我的班级/我的学生</text>
+  <text class="t-muted" x="401" y="608">课程目录(只读)、我的资料</text>
+
+  <!-- Right CardLayout Work Area -->
+  <rect x="577" y="140" width="585" height="486" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text class="t-title" x="593" y="168">学生管理（CardLayout 卡片示例：FilterableTablePanel）</text>
+
+  <!-- Filter & Action Toolbar -->
+  <rect class="input" x="593" y="182" width="150" height="30" rx="4"/>
+  <text class="t-muted" x="603" y="201">关键字：学号 / 姓名</text>
+  <rect class="input" x="751" y="182" width="110" height="30" rx="4"/>
+  <text class="t-body" x="761" y="201">班级：全部 ▼</text>
+  <rect class="input" x="869" y="182" width="102" height="30" rx="4"/>
+  <text class="t-body" x="879" y="201">状态：全部 ▼</text>
+
+  <rect class="btn-primary" x="593" y="220" width="84" height="30" rx="4"/>
+  <text class="t-btn-w" x="635" y="239" text-anchor="middle">+ 新增学生</text>
+  <rect class="btn-secondary" x="685" y="220" width="72" height="30" rx="4"/>
+  <text class="t-body" x="721" y="239" text-anchor="middle">编辑</text>
+  <rect class="btn-secondary" x="765" y="220" width="76" height="30" rx="4"/>
+  <text class="t-body" x="803" y="239" text-anchor="middle">转班 (09a)</text>
+  <rect class="btn-secondary" x="849" y="220" width="80" height="30" rx="4"/>
+  <text class="t-body" x="889" y="239" text-anchor="middle">变更状态</text>
+  <rect class="btn-danger" x="937" y="220" width="72" height="30" rx="4"/>
+  <text class="t-err" x="973" y="239" text-anchor="middle">删除</text>
+
+  <!-- Sortable JTable -->
+  <rect class="tbl-head" x="593" y="264" width="553" height="32"/>
+  <text class="t-label" x="605" y="284">学号 ▲</text>
+  <text class="t-label" x="685" y="284">姓名</text>
+  <text class="t-label" x="755" y="284">性别</text>
+  <text class="t-label" x="820" y="284">所属班级</text>
+  <text class="t-label" x="920" y="284">入学日期</text>
+  <text class="t-label" x="1030" y="284">学籍状态</text>
+
+  <rect class="tbl-row" x="593" y="296" width="553" height="32"/>
+  <text class="t-body" x="605" y="316">2026001</text>
+  <text class="t-body" x="685" y="316">陈晨</text>
+  <text class="t-body" x="755" y="316">FEMALE</text>
+  <text class="t-body" x="820" y="316">计科2601</text>
+  <text class="t-body" x="920" y="316">2026-09-01</text>
+  <text class="t-body" x="1030" y="316">ACTIVE</text>
+
+  <rect class="tbl-alt" x="593" y="328" width="553" height="32"/>
+  <text class="t-body" x="605" y="348">2026002</text>
+  <text class="t-body" x="685" y="348">李雷</text>
+  <text class="t-body" x="755" y="348">MALE</text>
+  <text class="t-body" x="820" y="348">计科2601</text>
+  <text class="t-body" x="920" y="348">2026-09-01</text>
+  <text class="t-body" x="1030" y="348">ACTIVE</text>
+
+  <rect class="tbl-row" x="593" y="360" width="553" height="220"/>
+  <text class="t-muted" x="870" y="470" text-anchor="middle">…… 可滚动排序 JTable（TableRowSorter + 实时过滤） ……</text>
+
+  <!-- Bottom Status Bar -->
+  <rect class="tbl-head" x="593" y="586" width="553" height="28" rx="3"/>
+  <text class="t-muted" x="605" y="604">共显示 21 名学生 ｜ 双击行可编辑，ESC/取消不修改数据</text>
+
+  <text class="t-muted" x="24" y="662">注：本图用于 M3 编码前 UI 流程与布局评审，修订记录将沉淀为报告 Section 1.1 / 1.2 一手素材。</text>
+</svg>

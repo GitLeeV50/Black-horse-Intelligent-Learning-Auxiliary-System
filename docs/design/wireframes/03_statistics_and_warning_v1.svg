@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660">
+  <defs>
+    <style>
+      .bg { fill: #F1F5F9; }
+      .panel { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1.5; }
+      .card { fill: #F8FAFC; stroke: #E2E8F0; stroke-width: 1; }
+      .input { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.2; }
+      .btn-primary { fill: #2563EB; }
+      .btn-secondary { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; }
+      .tbl-head { fill: #F1F5F9; stroke: #CBD5E1; stroke-width: 1; }
+      .tbl-row { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1; }
+      .t-title { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 15px; font-weight: bold; fill: #0F172A; }
+      .t-kpi { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 20px; font-weight: bold; fill: #0F172A; }
+      .t-label { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #1E293B; font-weight: bold; }
+      .t-body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #334155; }
+      .t-muted { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 11px; fill: #64748B; }
+      .t-btn-w { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; fill: #FFFFFF; font-weight: bold; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1200" height="660"/>
+  <text class="t-title" x="24" y="30">线框图 03：StatisticsPanel 统计仪表盘 &amp; WarningPanel 学习预警（v1 初版设计稿）</text>
+
+  <!-- ==================== LEFT: StatisticsPanel ==================== -->
+  <rect class="panel" x="24" y="48" width="564" height="572" rx="8"/>
+  <text class="t-title" x="44" y="80">StatisticsPanel — 统计分析（UC-11 / UC-12）</text>
+
+  <!-- Tabs & Export -->
+  <rect class="btn-primary" x="44" y="96" width="96" height="30" rx="4"/>
+  <text class="t-btn-w" x="92" y="115" text-anchor="middle">班级统计</text>
+  <rect class="btn-secondary" x="146" y="96" width="96" height="30" rx="4"/>
+  <text class="t-body" x="194" y="115" text-anchor="middle">学生统计</text>
+  <rect class="input" x="256" y="96" width="196" height="30" rx="4"/>
+  <text class="t-body" x="266" y="115">CLS-2026-01 计科2601 ▼</text>
+  <rect class="btn-secondary" x="464" y="96" width="104" height="30" rx="4"/>
+  <text class="t-body" x="516" y="115" text-anchor="middle">导出 CSV</text>
+
+  <!-- 4 StatCardPanel KPIs -->
+  <rect class="card" x="44" y="140" width="124" height="68" rx="6"/>
+  <text class="t-muted" x="56" y="160">班级人数 / 成绩数</text>
+  <text class="t-kpi" x="56" y="190">10 / 32</text>
+
+  <rect class="card" x="178" y="140" width="124" height="68" rx="6"/>
+  <text class="t-muted" x="190" y="160">平均分</text>
+  <text class="t-kpi" x="190" y="190">74.6</text>
+
+  <rect class="card" x="312" y="140" width="124" height="68" rx="6"/>
+  <text class="t-muted" x="324" y="160">及格率</text>
+  <text class="t-kpi" x="324" y="190">78.1%</text>
+
+  <rect class="card" x="446" y="140" width="122" height="68" rx="6"/>
+  <text class="t-muted" x="458" y="160">最高 / 最低</text>
+  <text class="t-kpi" x="458" y="190">96 / 38</text>
+
+  <!-- Java2D ScoreBarChartPanel -->
+  <rect class="card" x="44" y="222" width="524" height="172" rx="6"/>
+  <text class="t-label" x="58" y="244">ScoreBarChartPanel（纯 Java2D 绘制：各分数段分布柱状图）</text>
+  <line x1="80" y1="362" x2="540" y2="362" stroke="#94A3B8" stroke-width="1"/>
+  <!-- Bars -->
+  <rect x="108" y="318" width="48" height="44" fill="#EF4444" rx="3"/>
+  <text class="t-muted" x="132" y="378" text-anchor="middle">&lt;60 (7)</text>
+  <rect x="194" y="302" width="48" height="60" fill="#F59E0B" rx="3"/>
+  <text class="t-muted" x="218" y="378" text-anchor="middle">60-69 (6)</text>
+  <rect x="280" y="282" width="48" height="80" fill="#3B82F6" rx="3"/>
+  <text class="t-muted" x="304" y="378" text-anchor="middle">70-79 (8)</text>
+  <rect x="366" y="294" width="48" height="68" fill="#10B981" rx="3"/>
+  <text class="t-muted" x="390" y="378" text-anchor="middle">80-89 (7)</text>
+  <rect x="452" y="326" width="48" height="36" fill="#059669" rx="3"/>
+  <text class="t-muted" x="476" y="378" text-anchor="middle">90+ (4)</text>
+
+  <!-- Ranking JTable -->
+  <text class="t-label" x="44" y="418">班级学生排名（点击学生行可跳转查看明细）</text>
+  <rect class="tbl-head" x="44" y="428" width="524" height="30"/>
+  <text class="t-label" x="58" y="447">排名</text>
+  <text class="t-label" x="115" y="447">学号</text>
+  <text class="t-label" x="215" y="447">姓名</text>
+  <text class="t-label" x="330" y="447">平均分</text>
+  <text class="t-label" x="435" y="447">不及格门数</text>
+
+  <rect class="tbl-row" x="44" y="458" width="524" height="30"/>
+  <text class="t-body" x="58" y="477">1</text>
+  <text class="t-body" x="115" y="477">2026001</text>
+  <text class="t-body" x="215" y="477">陈晨</text>
+  <text class="t-body" x="330" y="477">92.3</text>
+  <text class="t-body" x="435" y="477">0</text>
+
+  <rect class="tbl-row" x="44" y="488" width="524" height="114"/>
+  <text class="t-muted" x="306" y="546" text-anchor="middle">…… 其余学生排名（仅统计当前在班且在可见范围有成绩者） ……</text>
+
+  <!-- ==================== RIGHT: WarningPanel ==================== -->
+  <rect class="panel" x="612" y="48" width="564" height="572" rx="8"/>
+  <text class="t-title" x="632" y="80">WarningPanel — R1–R6 学习预警（UC-13）</text>
+
+  <!-- Filter & Class Warning Banner -->
+  <rect class="input" x="632" y="96" width="210" height="30" rx="4"/>
+  <text class="t-body" x="642" y="115">CLS-2026-02 计科2602 ▼</text>
+  <rect class="input" x="852" y="96" width="160" height="30" rx="4"/>
+  <text class="t-body" x="862" y="115">预警等级：全部 ▼</text>
+
+  <rect x="632" y="140" width="524" height="44" rx="6" fill="#FFF7ED" stroke="#FDBA74"/>
+  <text x="646" y="166" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" font-weight="bold" fill="#C2410C">
+    ⚠ 班级预警状态：需关注（NEEDS_ATTENTION）｜ 均分 58.4 &lt; 60，及格率 57.1% &lt; 60%
+  </text>
+
+  <!-- Warning Table with Color Renderer -->
+  <rect class="tbl-head" x="632" y="198" width="524" height="30"/>
+  <text class="t-label" x="644" y="217">学号</text>
+  <text class="t-label" x="720" y="217">姓名</text>
+  <text class="t-label" x="782" y="217">均分</text>
+  <text class="t-label" x="838" y="217">预警等级（色+字）</text>
+  <text class="t-label" x="975" y="217">命中规则明细</text>
+
+  <!-- SEVERE -->
+  <rect x="632" y="228" width="524" height="36" fill="#FEF2F2" stroke="#FECACA"/>
+  <text class="t-body" x="644" y="250">2026015</text>
+  <text class="t-body" x="720" y="250">周杰</text>
+  <text class="t-body" x="782" y="250">44.5</text>
+  <rect x="838" y="236" width="104" height="20" rx="10" fill="#DC2626"/>
+  <text class="t-btn-w" x="890" y="250" text-anchor="middle">重度 SEVERE</text>
+  <text class="t-body" x="975" y="250">R1 挂科3门; R2 均分&lt;50</text>
+
+  <!-- MODERATE -->
+  <rect x="632" y="264" width="524" height="36" fill="#FFF7ED" stroke="#FED7AA"/>
+  <text class="t-body" x="644" y="286">2026016</text>
+  <text class="t-body" x="720" y="286">吴越</text>
+  <text class="t-body" x="782" y="286">56.0</text>
+  <rect x="838" y="272" width="104" height="20" rx="10" fill="#EA580C"/>
+  <text class="t-btn-w" x="890" y="286" text-anchor="middle">中度 MODERATE</text>
+  <text class="t-body" x="975" y="286">R3 挂科2门; R4 均分&lt;60</text>
+
+  <!-- MILD -->
+  <rect x="632" y="300" width="524" height="36" fill="#FEFCE8" stroke="#FEF08A"/>
+  <text class="t-body" x="644" y="322">2026017</text>
+  <text class="t-body" x="720" y="322">郑阳</text>
+  <text class="t-body" x="782" y="322">63.0</text>
+  <rect x="838" y="308" width="104" height="20" rx="10" fill="#CA8A04"/>
+  <text class="t-btn-w" x="890" y="322" text-anchor="middle">轻度 MILD</text>
+  <text class="t-body" x="975" y="322">R6 均分&lt;65</text>
+
+  <!-- NORMAL -->
+  <rect x="632" y="336" width="524" height="36" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text class="t-body" x="644" y="358">2026018</text>
+  <text class="t-body" x="720" y="358">孙悦</text>
+  <text class="t-body" x="782" y="358">82.0</text>
+  <rect x="838" y="344" width="104" height="20" rx="10" fill="#16A34A"/>
+  <text class="t-btn-w" x="890" y="358" text-anchor="middle">正常 NORMAL</text>
+  <text class="t-muted" x="975" y="358">未命中预警规则</text>
+
+  <!-- INSUFFICIENT_DATA -->
+  <rect x="632" y="372" width="524" height="36" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text class="t-body" x="644" y="394">2026019</text>
+  <text class="t-body" x="720" y="394">钱进</text>
+  <text class="t-muted" x="782" y="394">-</text>
+  <rect x="838" y="380" width="104" height="20" rx="10" fill="#64748B"/>
+  <text class="t-btn-w" x="890" y="394" text-anchor="middle">数据不足</text>
+  <text class="t-muted" x="975" y="394">当前可见范围无成绩</text>
+
+  <rect class="tbl-row" x="632" y="408" width="524" height="194"/>
+  <text class="t-muted" x="894" y="505" text-anchor="middle">…… 选中学生行可在底部详情区完整查看全部命中规则文本 ……</text>
+
+  <text class="t-muted" x="24" y="644">注：左侧 StatisticsPanel 与右侧 WarningPanel 均订阅 DataChangeNotifier(SCORE / STUDENT)，数据变更后自动刷新。</text>
+</svg>
