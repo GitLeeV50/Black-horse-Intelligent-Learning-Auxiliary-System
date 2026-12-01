@@ -7,6 +7,7 @@ import com.pdc.learning.model.Score;
 import com.pdc.learning.model.Student;
 import com.pdc.learning.model.enums.ClassStatus;
 import com.pdc.learning.persistence.Repository;
+import com.pdc.learning.persistence.ScoreRepository;
 import com.pdc.learning.util.Dates;
 
 import java.util.ArrayList;
@@ -24,13 +25,13 @@ import java.util.Optional;
  */
 public class ScoreService {
 
-    private final Repository<Score> scoreRepository;
+    private final ScoreRepository scoreRepository;
     private final Repository<Student> studentRepository;
     private final Repository<ClassCourse> classCourseRepository;
     private final Repository<SchoolClass> classRepository;
     private final Session session;
 
-    public ScoreService(Repository<Score> scoreRepository,
+    public ScoreService(ScoreRepository scoreRepository,
                         Repository<Student> studentRepository,
                         Repository<ClassCourse> classCourseRepository,
                         Repository<SchoolClass> classRepository,
@@ -45,15 +46,13 @@ public class ScoreService {
     public List<Score> listByClassCourse(long classCourseId) {
         ClassCourse classCourse = findClassCourseOrThrow(classCourseId);
         requireAccess(classCourse);
-        List<Score> scores = scoreRepository.findAll(
-                score -> score.getClassCourseId() == classCourseId);
+        List<Score> scores = new ArrayList<>(scoreRepository.findByClassCourseId(classCourseId));
         scores.sort(Comparator.comparing(score -> studentNoOf(score.getStudentId())));
         return List.copyOf(scores);
     }
 
     public Optional<Score> findByStudentAndCourse(long studentId, long courseId) {
-        for (Score score : scoreRepository.findAll(
-                item -> item.getStudentId() == studentId)) {
+        for (Score score : scoreRepository.findByStudentId(studentId)) {
             ClassCourse classCourse = classCourseRepository
                     .findById(score.getClassCourseId()).orElse(null);
             if (classCourse != null && classCourse.getCourseId() == courseId
@@ -152,8 +151,7 @@ public class ScoreService {
     }
 
     private Score findExisting(long studentId, long courseId) {
-        for (Score score : scoreRepository.findAll(
-                item -> item.getStudentId() == studentId)) {
+        for (Score score : scoreRepository.findByStudentId(studentId)) {
             ClassCourse classCourse = classCourseRepository
                     .findById(score.getClassCourseId()).orElse(null);
             if (classCourse != null && classCourse.getCourseId() == courseId) {

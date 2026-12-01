@@ -7,9 +7,12 @@ import com.pdc.learning.model.Employee;
 import com.pdc.learning.model.SchoolClass;
 import com.pdc.learning.model.Score;
 import com.pdc.learning.model.enums.ClassStatus;
+import com.pdc.learning.persistence.ClassCourseRepository;
 import com.pdc.learning.persistence.Repository;
+import com.pdc.learning.persistence.ScoreRepository;
 import com.pdc.learning.util.Dates;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -19,18 +22,18 @@ import java.util.Objects;
  */
 public class TeachingService {
 
-    private final Repository<ClassCourse> classCourseRepository;
+    private final ClassCourseRepository classCourseRepository;
     private final Repository<SchoolClass> classRepository;
     private final Repository<Course> courseRepository;
     private final Repository<Employee> employeeRepository;
-    private final Repository<Score> scoreRepository;
+    private final ScoreRepository scoreRepository;
     private final Session session;
 
-    public TeachingService(Repository<ClassCourse> classCourseRepository,
+    public TeachingService(ClassCourseRepository classCourseRepository,
                            Repository<SchoolClass> classRepository,
                            Repository<Course> courseRepository,
                            Repository<Employee> employeeRepository,
-                           Repository<Score> scoreRepository,
+                           ScoreRepository scoreRepository,
                            Session session) {
         this.classCourseRepository = classCourseRepository;
         this.classRepository = classRepository;
@@ -45,10 +48,13 @@ public class TeachingService {
         if (session.isTeacher() && !teachesClass(classId)) {
             throw new BusinessException("无权查看该班级的教学任务");
         }
-        List<ClassCourse> result = classCourseRepository.findAll(
-                classCourse -> classCourse.getClassId() == classId
-                        && (!session.isTeacher()
-                        || Objects.equals(classCourse.getTeacherId(), session.teacherId())));
+        List<ClassCourse> result = new ArrayList<>();
+        for (ClassCourse classCourse : classCourseRepository.findByClassId(classId)) {
+            if (!session.isTeacher()
+                    || Objects.equals(classCourse.getTeacherId(), session.teacherId())) {
+                result.add(classCourse);
+            }
+        }
         result.sort(Comparator.comparingLong(ClassCourse::getId));
         return result;
     }
@@ -93,8 +99,7 @@ public class TeachingService {
         if (schoolClass.getStatus() == ClassStatus.FINISHED) {
             throw new BusinessException("已结业班级不得移除教学任务");
         }
-        if (scoreRepository.findFirst(
-                score -> score.getClassCourseId() == classCourseId).isPresent()) {
+        if (!scoreRepository.findByClassCourseId(classCourseId).isEmpty()) {
             throw new BusinessException("该教学任务已有成绩，不能移除");
         }
         classCourseRepository.delete(classCourseId);
@@ -104,8 +109,7 @@ public class TeachingService {
         if (session.isTeacher() && !Objects.equals(session.teacherId(), teacherId)) {
             throw new BusinessException("只能查看本人的教学任务");
         }
-        List<ClassCourse> result = classCourseRepository.findAll(
-                classCourse -> Objects.equals(classCourse.getTeacherId(), teacherId));
+        List<ClassCourse> result = new ArrayList<>(classCourseRepository.findByTeacherId(teacherId));
         result.sort(Comparator.comparingLong(ClassCourse::getId));
         return result;
     }
@@ -122,8 +126,11 @@ public class TeachingService {
 
     private boolean teachesClass(long classId) {
         Long teacherId = session.teacherId();
-        return classCourseRepository.findFirst(classCourse ->
-                classCourse.getClassId() == classId
-                        && Objects.equals(classCourse.getTeacherId(), teacherId)).isPresent();
+        for (ClassCourse classCourse : classCourseRepository.findByClassId(classId)) {
+            if (Objects.equals(classCourse.getTeacherId(), teacherId)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

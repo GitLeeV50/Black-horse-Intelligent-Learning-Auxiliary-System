@@ -14,7 +14,10 @@ import com.pdc.learning.model.Employee;
 import com.pdc.learning.model.SchoolClass;
 import com.pdc.learning.model.Score;
 import com.pdc.learning.model.Student;
+import com.pdc.learning.persistence.ClassCourseRepository;
 import com.pdc.learning.persistence.Repository;
+import com.pdc.learning.persistence.ScoreRepository;
+import com.pdc.learning.persistence.StudentRepository;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,18 +32,18 @@ import java.util.Set;
  */
 public class StatisticsService {
 
-    private final Repository<Student> studentRepository;
+    private final StudentRepository studentRepository;
     private final Repository<SchoolClass> classRepository;
-    private final Repository<ClassCourse> classCourseRepository;
-    private final Repository<Score> scoreRepository;
+    private final ClassCourseRepository classCourseRepository;
+    private final ScoreRepository scoreRepository;
     private final Repository<Course> courseRepository;
     private final Repository<Employee> employeeRepository;
     private final Session session;
 
-    public StatisticsService(Repository<Student> studentRepository,
+    public StatisticsService(StudentRepository studentRepository,
                              Repository<SchoolClass> classRepository,
-                             Repository<ClassCourse> classCourseRepository,
-                             Repository<Score> scoreRepository,
+                             ClassCourseRepository classCourseRepository,
+                             ScoreRepository scoreRepository,
                              Repository<Course> courseRepository,
                              Repository<Employee> employeeRepository,
                              Session session) {
@@ -59,8 +62,7 @@ public class StatisticsService {
         List<ClassCourse> visibleCourses = visibleCoursesOfClass(classId);
         Set<Long> courseIds = idsOf(visibleCourses);
         List<Score> scores = scoresOf(courseIds);
-        int studentCount = studentRepository.findAll(
-                student -> student.getClassId() == classId).size();
+        int studentCount = studentRepository.countByClassId(classId);
 
         List<CourseStatistics> courseStatistics = new ArrayList<>();
         for (ClassCourse classCourse : visibleCourses) {
@@ -118,15 +120,16 @@ public class StatisticsService {
         requireClassAccess(classId);
         List<ClassCourse> visibleCourses = visibleCoursesOfClass(classId);
         Set<Long> courseIds = idsOf(visibleCourses);
-        List<Student> students = studentRepository.findAll(
-                student -> student.getClassId() == classId);
-        students.sort(Comparator.comparing(Student::getStudentNo));
+        List<Student> students = studentRepository.findByClassId(classId);
 
         List<RankEntry> provisional = new ArrayList<>();
         for (Student student : students) {
-            List<Score> scores = scoreRepository.findAll(score ->
-                    score.getStudentId() == student.getId()
-                            && courseIds.contains(score.getClassCourseId()));
+            List<Score> scores = new ArrayList<>();
+            for (Score score : scoreRepository.findByStudentId(student.getId())) {
+                if (courseIds.contains(score.getClassCourseId())) {
+                    scores.add(score);
+                }
+            }
             if (scores.isEmpty()) {
                 continue;
             }
@@ -164,8 +167,7 @@ public class StatisticsService {
         String teacherName = classCourse.getTeacherId() == null ? null
                 : employeeRepository.findById(classCourse.getTeacherId())
                 .map(Employee::getName).orElse(null);
-        List<Score> scores = scoreRepository.findAll(
-                score -> score.getClassCourseId() == classCourse.getId());
+        List<Score> scores = scoreRepository.findByClassCourseId(classCourse.getId());
         if (scores.isEmpty()) {
             return new CourseStatistics(classCourse.getId(), course.getCode(),
                     course.getName(), teacherName, 0, DataStatus.INSUFFICIENT,
@@ -201,15 +203,13 @@ public class StatisticsService {
     }
 
     private List<ClassCourse> visibleCoursesOfClass(long classId) {
-        List<ClassCourse> courses = classCourseRepository.findAll(
-                classCourse -> classCourse.getClassId() == classId);
+        List<ClassCourse> courses = new ArrayList<>(classCourseRepository.findByClassId(classId));
         courses.sort(Comparator.comparingLong(ClassCourse::getId));
         return session.filterClassCourses(courses);
     }
 
     private List<Score> visibleScoresOfStudent(long studentId) {
-        List<Score> scores = scoreRepository.findAll(
-                score -> score.getStudentId() == studentId);
+        List<Score> scores = scoreRepository.findByStudentId(studentId);
         List<Score> visible = new ArrayList<>();
         for (Score score : scores) {
             Optional<ClassCourse> classCourse = classCourseRepository
@@ -261,10 +261,7 @@ public class StatisticsService {
         if (session.isAdmin()) {
             return;
         }
-        if (session.isTeacher() && classCourseRepository.findFirst(classCourse ->
-                classCourse.getClassId() == classId
-                        && Objects.equals(classCourse.getTeacherId(),
-                        session.teacherId())).isPresent()) {
+        if (session.isTeacher() && teachesClass(classId)) {
             return;
         }
         throw new BusinessException("无权查看该班级的统计信息");
@@ -274,13 +271,20 @@ public class StatisticsService {
         if (session.isAdmin()) {
             return;
         }
-        if (session.isTeacher() && classCourseRepository.findFirst(classCourse ->
-                classCourse.getClassId() == student.getClassId()
-                        && Objects.equals(classCourse.getTeacherId(),
-                        session.teacherId())).isPresent()) {
+        if (session.isTeacher() && teachesClass(student.getClassId())) {
             return;
         }
         throw new BusinessException("无权查看该学生的统计信息");
+    }
+
+    private boolean teachesClass(long classId) {
+        Long teacherId = session.teacherId();
+        for (ClassCourse classCourse : classCourseRepository.findByClassId(classId)) {
+            if (Objects.equals(classCourse.getTeacherId(), teacherId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void requireAccess(ClassCourse classCourse) {

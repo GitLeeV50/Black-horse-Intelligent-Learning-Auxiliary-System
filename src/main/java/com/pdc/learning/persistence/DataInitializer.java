@@ -32,13 +32,13 @@ public class DataInitializer {
     private static final String DEFAULT_ADMIN_PASSWORD = "Admin@123";
     private static final String DEMO_PASSWORD = "Teach@123";
 
-    private final CsvRepository<Department> departmentRepository;
-    private final CsvRepository<Employee> employeeRepository;
-    private final CsvRepository<Course> courseRepository;
-    private final CsvRepository<SchoolClass> classRepository;
-    private final CsvRepository<ClassCourse> classCourseRepository;
-    private final CsvRepository<Student> studentRepository;
-    private final CsvRepository<Score> scoreRepository;
+    private final Repository<Department> departmentRepository;
+    private final Repository<Employee> employeeRepository;
+    private final Repository<Course> courseRepository;
+    private final Repository<SchoolClass> classRepository;
+    private final Repository<ClassCourse> classCourseRepository;
+    private final Repository<Student> studentRepository;
+    private final Repository<Score> scoreRepository;
     private final PasswordHasher passwordHasher;
     private final LoadDiagnostics diagnostics;
 
@@ -49,6 +49,21 @@ public class DataInitializer {
                            CsvRepository<ClassCourse> classCourseRepository,
                            CsvRepository<Student> studentRepository,
                            CsvRepository<Score> scoreRepository,
+                           PasswordHasher passwordHasher,
+                           LoadDiagnostics diagnostics) {
+        this((Repository<Department>) departmentRepository,
+                employeeRepository, courseRepository, classRepository,
+                classCourseRepository, studentRepository, scoreRepository,
+                passwordHasher, diagnostics);
+    }
+
+    public DataInitializer(Repository<Department> departmentRepository,
+                           Repository<Employee> employeeRepository,
+                           Repository<Course> courseRepository,
+                           Repository<SchoolClass> classRepository,
+                           Repository<ClassCourse> classCourseRepository,
+                           Repository<Student> studentRepository,
+                           Repository<Score> scoreRepository,
                            PasswordHasher passwordHasher,
                            LoadDiagnostics diagnostics) {
         this.departmentRepository = departmentRepository;
@@ -68,13 +83,13 @@ public class DataInitializer {
     public void ensureLayout(Path dataDir) {
         try {
             Files.createDirectories(dataDir);
-            ensureFile(departmentRepository, dataDir);
-            ensureFile(employeeRepository, dataDir);
-            ensureFile(courseRepository, dataDir);
-            ensureFile(classRepository, dataDir);
-            ensureFile(classCourseRepository, dataDir);
-            ensureFile(studentRepository, dataDir);
-            ensureFile(scoreRepository, dataDir);
+            ensureFile(asCsv(departmentRepository), dataDir);
+            ensureFile(asCsv(employeeRepository), dataDir);
+            ensureFile(asCsv(courseRepository), dataDir);
+            ensureFile(asCsv(classRepository), dataDir);
+            ensureFile(asCsv(classCourseRepository), dataDir);
+            ensureFile(asCsv(studentRepository), dataDir);
+            ensureFile(asCsv(scoreRepository), dataDir);
         } catch (IOException e) {
             throw new com.pdc.learning.exception.DataAccessException("初始化数据目录失败：" + dataDir, e);
         }
@@ -92,13 +107,20 @@ public class DataInitializer {
      * 所有 CSV 均无数据行时为 true。
      */
     public boolean isFresh() {
-        return isFileEmpty(departmentRepository.file())
-                && isFileEmpty(employeeRepository.file())
-                && isFileEmpty(courseRepository.file())
-                && isFileEmpty(classRepository.file())
-                && isFileEmpty(classCourseRepository.file())
-                && isFileEmpty(studentRepository.file())
-                && isFileEmpty(scoreRepository.file());
+        return isFileEmpty(asCsv(departmentRepository).file())
+                && isFileEmpty(asCsv(employeeRepository).file())
+                && isFileEmpty(asCsv(courseRepository).file())
+                && isFileEmpty(asCsv(classRepository).file())
+                && isFileEmpty(asCsv(classCourseRepository).file())
+                && isFileEmpty(asCsv(studentRepository).file())
+                && isFileEmpty(asCsv(scoreRepository).file());
+    }
+
+    private CsvRepository<?> asCsv(Repository<?> repository) {
+        if (repository instanceof CsvRepository<?> csv) {
+            return csv;
+        }
+        throw new IllegalStateException("CSV 布局检查仅适用于 CsvRepository");
     }
 
     private boolean isFileEmpty(Path file) {
@@ -352,8 +374,10 @@ public class DataInitializer {
         admin.updatePassword(salt, passwordHasher.hash(DEFAULT_ADMIN_PASSWORD, salt));
         admin.changeStatus(EmployeeStatus.ACTIVE);
         employeeRepository.save(admin);
-        diagnostics.add("employees.csv", 0, "admin-fallback",
-                "未找到可用管理员，已创建默认管理员 " + username);
+        if (diagnostics != null) {
+            diagnostics.add("employees.csv", 0, "admin-fallback",
+                    "未找到可用管理员，已创建默认管理员 " + username);
+        }
         System.out.println("未找到可用管理员，已自动创建：" + username
                 + " / " + DEFAULT_ADMIN_PASSWORD + "（请登录后尽快修改密码）");
     }

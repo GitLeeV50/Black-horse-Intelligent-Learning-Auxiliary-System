@@ -2,7 +2,7 @@ package com.pdc.learning.service;
 
 import com.pdc.learning.exception.BusinessException;
 import com.pdc.learning.model.Employee;
-import com.pdc.learning.persistence.Repository;
+import com.pdc.learning.persistence.EmployeeRepository;
 import com.pdc.learning.util.PasswordHasher;
 import com.pdc.learning.util.Validators;
 
@@ -13,11 +13,11 @@ import java.util.Optional;
  */
 public class AuthService {
 
-    private final Repository<Employee> employeeRepository;
+    private final EmployeeRepository employeeRepository;
     private final PasswordHasher passwordHasher;
     private final Session session;
 
-    public AuthService(Repository<Employee> employeeRepository,
+    public AuthService(EmployeeRepository employeeRepository,
                        PasswordHasher passwordHasher,
                        Session session) {
         this.employeeRepository = employeeRepository;
@@ -30,8 +30,7 @@ public class AuthService {
         if (name.isEmpty() || password == null || password.isEmpty()) {
             throw new BusinessException("用户名或密码错误");
         }
-        Optional<Employee> found = employeeRepository.findFirst(
-                employee -> employee.getUsername().equalsIgnoreCase(name));
+        Optional<Employee> found = employeeRepository.findByUsername(name);
         if (found.isEmpty() || !passwordHasher.verify(password,
                 found.get().getPasswordSalt(), found.get().getPasswordHash())) {
             throw new BusinessException("用户名或密码错误");

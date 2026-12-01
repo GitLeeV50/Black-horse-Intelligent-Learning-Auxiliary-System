@@ -11,10 +11,11 @@ import com.pdc.learning.exception.BusinessException;
 import com.pdc.learning.model.ClassCourse;
 import com.pdc.learning.model.SchoolClass;
 import com.pdc.learning.model.Student;
+import com.pdc.learning.persistence.ClassCourseRepository;
 import com.pdc.learning.persistence.Repository;
+import com.pdc.learning.persistence.StudentRepository;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -25,15 +26,15 @@ public class WarningService {
 
     private final StatisticsService statisticsService;
     private final Session session;
-    private final Repository<Student> studentRepository;
+    private final StudentRepository studentRepository;
     private final Repository<SchoolClass> classRepository;
-    private final Repository<ClassCourse> classCourseRepository;
+    private final ClassCourseRepository classCourseRepository;
 
     public WarningService(StatisticsService statisticsService,
                           Session session,
-                          Repository<Student> studentRepository,
+                          StudentRepository studentRepository,
                           Repository<SchoolClass> classRepository,
-                          Repository<ClassCourse> classCourseRepository) {
+                          ClassCourseRepository classCourseRepository) {
         this.statisticsService = statisticsService;
         this.session = session;
         this.studentRepository = studentRepository;
@@ -44,9 +45,7 @@ public class WarningService {
     public List<WarningResult> studentWarnings(long classId) {
         findClassOrThrow(classId);
         requireClassAccess(classId);
-        List<Student> students = studentRepository.findAll(
-                student -> student.getClassId() == classId);
-        students.sort(Comparator.comparing(Student::getStudentNo));
+        List<Student> students = studentRepository.findByClassId(classId);
         List<WarningResult> results = new ArrayList<>();
         for (Student student : students) {
             results.add(evaluate(student));
@@ -142,10 +141,7 @@ public class WarningService {
         if (session.isAdmin()) {
             return;
         }
-        if (session.isTeacher() && classCourseRepository.findFirst(classCourse ->
-                classCourse.getClassId() == classId
-                        && Objects.equals(classCourse.getTeacherId(),
-                        session.teacherId())).isPresent()) {
+        if (session.isTeacher() && teachesClass(classId)) {
             return;
         }
         throw new BusinessException("无权查看该班级的预警信息");
@@ -155,12 +151,19 @@ public class WarningService {
         if (session.isAdmin()) {
             return;
         }
-        if (session.isTeacher() && classCourseRepository.findFirst(classCourse ->
-                classCourse.getClassId() == student.getClassId()
-                        && Objects.equals(classCourse.getTeacherId(),
-                        session.teacherId())).isPresent()) {
+        if (session.isTeacher() && teachesClass(student.getClassId())) {
             return;
         }
         throw new BusinessException("无权查看该学生的预警信息");
+    }
+
+    private boolean teachesClass(long classId) {
+        Long teacherId = session.teacherId();
+        for (ClassCourse classCourse : classCourseRepository.findByClassId(classId)) {
+            if (Objects.equals(classCourse.getTeacherId(), teacherId)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

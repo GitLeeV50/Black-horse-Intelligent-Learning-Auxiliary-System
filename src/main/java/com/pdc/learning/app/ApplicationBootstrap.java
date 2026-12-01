@@ -1,24 +1,18 @@
 package com.pdc.learning.app;
 
 import com.pdc.learning.exception.DataAccessException;
-import com.pdc.learning.model.ClassCourse;
-import com.pdc.learning.model.Course;
-import com.pdc.learning.model.Department;
-import com.pdc.learning.model.Employee;
-import com.pdc.learning.model.SchoolClass;
-import com.pdc.learning.model.Score;
-import com.pdc.learning.model.Student;
-import com.pdc.learning.persistence.DataInitializer;
-import com.pdc.learning.persistence.DataLoader;
-import com.pdc.learning.persistence.LoadDiagnostics;
-import com.pdc.learning.persistence.csv.ClassCourseCsvCodec;
-import com.pdc.learning.persistence.csv.CourseCsvCodec;
-import com.pdc.learning.persistence.csv.CsvRepository;
-import com.pdc.learning.persistence.csv.DepartmentCsvCodec;
-import com.pdc.learning.persistence.csv.EmployeeCsvCodec;
-import com.pdc.learning.persistence.csv.SchoolClassCsvCodec;
-import com.pdc.learning.persistence.csv.ScoreCsvCodec;
-import com.pdc.learning.persistence.csv.StudentCsvCodec;
+import com.pdc.learning.persistence.TransactionRunner;
+import com.pdc.learning.persistence.derby.DerbyDatabaseManager;
+import com.pdc.learning.persistence.derby.DerbySchemaInitializer;
+import com.pdc.learning.persistence.derby.DerbySeedImporter;
+import com.pdc.learning.persistence.derby.DerbyTransactionRunner;
+import com.pdc.learning.persistence.derby.JdbcClassCourseDao;
+import com.pdc.learning.persistence.derby.JdbcCourseDao;
+import com.pdc.learning.persistence.derby.JdbcDepartmentDao;
+import com.pdc.learning.persistence.derby.JdbcEmployeeDao;
+import com.pdc.learning.persistence.derby.JdbcSchoolClassDao;
+import com.pdc.learning.persistence.derby.JdbcScoreDao;
+import com.pdc.learning.persistence.derby.JdbcStudentDao;
 import com.pdc.learning.service.AuthService;
 import com.pdc.learning.service.ClassService;
 import com.pdc.learning.service.CourseService;
@@ -47,122 +41,86 @@ import com.pdc.learning.ui.view.TeachingUI;
 import com.pdc.learning.ui.view.WarningUI;
 import com.pdc.learning.util.PasswordHasher;
 
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 组合根：装配仓储、服务与界面，并负责启动/关闭流程（架构 3.1）。
+ * 组合根：固定 Derby 主目录、装配 DAO 仓储与业务服务，并支持 GUI / {@code --cui} 启动与幂等关闭。
  */
 public class ApplicationBootstrap {
 
-    private final Path dataDir = Path.of("data");
-    private final PasswordHasher passwordHasher = new PasswordHasher();
-    private final List<CsvRepository<?>> repositories = new ArrayList<>();
+    private static final String DERBY_DB_NAME = "db/learning_db";
 
-    private LoadDiagnostics diagnostics;
-    private boolean started;
+    private final PasswordHasher passwordHasher = new PasswordHasher();
+    private final AtomicBoolean shutdownDone = new AtomicBoolean(false);
+    private final AtomicBoolean shutdownHookRegistered = new AtomicBoolean(false);
+
+    private DerbyDatabaseManager dbManager;
+
+    /**
+     * 解析应用基准目录：从可执行 JAR 启动时取 JAR 所在目录（不可写则回退 user.dir），IDE 运行时取 user.dir。
+     */
+    public static Path resolveAppHome() {
+        Path fallback = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        try {
+            URL location = Main.class.getProtectionDomain().getCodeSource().getLocation();
+            if (location == null) {
+                return fallback;
+            }
+            Path codePath = Path.of(location.toURI()).toAbsolutePath().normalize();
+            if (Files.isRegularFile(codePath) && codePath.getFileName().toString().endsWith(".jar")) {
+                Path parent = codePath.getParent();
+                if (parent != null && Files.isWritable(parent)) {
+                    return parent;
+                }
+            }
+        } catch (URISyntaxException | SecurityException ignored) {
+            // 回退至当前工作目录
+        }
+        return fallback;
+    }
 
     public void start() {
-        CsvRepository<Department> departmentRepository = new CsvRepository<>(
-                dataDir.resolve("departments.csv"), new DepartmentCsvCodec());
-        CsvRepository<Employee> employeeRepository = new CsvRepository<>(
-                dataDir.resolve("employees.csv"), new EmployeeCsvCodec());
-        CsvRepository<Course> courseRepository = new CsvRepository<>(
-                dataDir.resolve("courses.csv"), new CourseCsvCodec());
-        CsvRepository<SchoolClass> classRepository = new CsvRepository<>(
-                dataDir.resolve("classes.csv"), new SchoolClassCsvCodec());
-        CsvRepository<ClassCourse> classCourseRepository = new CsvRepository<>(
-                dataDir.resolve("class_courses.csv"), new ClassCourseCsvCodec());
-        CsvRepository<Student> studentRepository = new CsvRepository<>(
-                dataDir.resolve("students.csv"), new StudentCsvCodec());
-        CsvRepository<Score> scoreRepository = new CsvRepository<>(
-                dataDir.resolve("scores.csv"), new ScoreCsvCodec());
-        repositories.add(departmentRepository);
-        repositories.add(employeeRepository);
-        repositories.add(courseRepository);
-        repositories.add(classRepository);
-        repositories.add(classCourseRepository);
-        repositories.add(studentRepository);
-        repositories.add(scoreRepository);
+        startCui();
+    }
 
-        diagnostics = new LoadDiagnostics();
-        DataInitializer initializer = new DataInitializer(departmentRepository,
-                employeeRepository, courseRepository, classRepository,
-                classCourseRepository, studentRepository, scoreRepository,
-                passwordHasher, diagnostics);
-        boolean fresh = initializer.isFresh();
-        initializer.ensureLayout(dataDir);
-
-        DataLoader loader = new DataLoader(departmentRepository, employeeRepository,
-                courseRepository, classRepository, classCourseRepository,
-                studentRepository, scoreRepository, diagnostics);
-        loader.loadAll();
-        if (fresh) {
-            initializer.seedDemoData();
-        }
-        initializer.ensureAdmin();
-        diagnostics.updateLoaded("departments.csv", departmentRepository.findAll().size());
-        diagnostics.updateLoaded("employees.csv", employeeRepository.findAll().size());
-        diagnostics.updateLoaded("courses.csv", courseRepository.findAll().size());
-        diagnostics.updateLoaded("classes.csv", classRepository.findAll().size());
-        diagnostics.updateLoaded("class_courses.csv", classCourseRepository.findAll().size());
-        diagnostics.updateLoaded("students.csv", studentRepository.findAll().size());
-        diagnostics.updateLoaded("scores.csv", scoreRepository.findAll().size());
-        diagnostics.writeTo(dataDir.resolve("load-errors.log"));
-        diagnostics.printSummary(System.out);
-        started = true;
-
-        Session session = new Session();
-        AuthService authService = new AuthService(employeeRepository, passwordHasher, session);
-        DepartmentService departmentService = new DepartmentService(
-                departmentRepository, employeeRepository, session);
-        EmployeeService employeeService = new EmployeeService(employeeRepository,
-                departmentRepository, classRepository, classCourseRepository,
-                passwordHasher, session);
-        CourseService courseService = new CourseService(courseRepository,
-                classCourseRepository, scoreRepository, session);
-        ClassService classService = new ClassService(classRepository, employeeRepository,
-                studentRepository, classCourseRepository, scoreRepository, session);
-        TeachingService teachingService = new TeachingService(classCourseRepository,
-                classRepository, courseRepository, employeeRepository,
-                scoreRepository, session);
-        StudentService studentService = new StudentService(studentRepository,
-                classRepository, classCourseRepository, scoreRepository, session);
-        ScoreService scoreService = new ScoreService(scoreRepository, studentRepository,
-                classCourseRepository, classRepository, session);
-        StatisticsService statisticsService = new StatisticsService(studentRepository,
-                classRepository, classCourseRepository, scoreRepository,
-                courseRepository, employeeRepository, session);
-        WarningService warningService = new WarningService(statisticsService, session,
-                studentRepository, classRepository, classCourseRepository);
-
+    public void startCui() {
+        Services services = initializeDerbyAndServices();
         ConsoleIO io = new ConsoleIO();
         TablePrinter tablePrinter = new TablePrinter();
 
-        DepartmentUI departmentUI = new DepartmentUI(departmentService, io, tablePrinter);
-        EmployeeUI employeeUI = new EmployeeUI(employeeService, departmentService, io, tablePrinter);
-        CourseUI courseUI = new CourseUI(courseService, io, tablePrinter, session);
-        ClassUI classUI = new ClassUI(classService, studentService, teachingService,
-                courseService, employeeService, io, tablePrinter, session);
-        TeachingUI teachingUI = new TeachingUI(teachingService, classService, courseService,
-                employeeService, scoreService, io, tablePrinter, session);
-        StudentUI studentUI = new StudentUI(studentService, classService, io, tablePrinter, session);
-        ScoreUI scoreUI = new ScoreUI(scoreService, classService, teachingService,
-                studentService, courseService, employeeService, io, tablePrinter);
-        StatisticsUI statisticsUI = new StatisticsUI(statisticsService, classService,
-                studentService, io, tablePrinter);
-        WarningUI warningUI = new WarningUI(warningService, classService,
-                studentService, io, tablePrinter);
-        AccountUI accountUI = new AccountUI(authService, employeeService,
-                departmentService, io, tablePrinter);
+        DepartmentUI departmentUI = new DepartmentUI(services.departmentService(), io, tablePrinter);
+        EmployeeUI employeeUI = new EmployeeUI(services.employeeService(),
+                services.departmentService(), io, tablePrinter);
+        CourseUI courseUI = new CourseUI(services.courseService(), io, tablePrinter, services.session());
+        ClassUI classUI = new ClassUI(services.classService(), services.studentService(),
+                services.teachingService(), services.courseService(),
+                services.employeeService(), io, tablePrinter, services.session());
+        TeachingUI teachingUI = new TeachingUI(services.teachingService(), services.classService(),
+                services.courseService(), services.employeeService(),
+                services.scoreService(), io, tablePrinter, services.session());
+        StudentUI studentUI = new StudentUI(services.studentService(), services.classService(),
+                io, tablePrinter, services.session());
+        ScoreUI scoreUI = new ScoreUI(services.scoreService(), services.classService(),
+                services.teachingService(), services.studentService(),
+                services.courseService(), services.employeeService(), io, tablePrinter);
+        StatisticsUI statisticsUI = new StatisticsUI(services.statisticsService(),
+                services.classService(), services.studentService(), io, tablePrinter);
+        WarningUI warningUI = new WarningUI(services.warningService(), services.classService(),
+                services.studentService(), io, tablePrinter);
+        AccountUI accountUI = new AccountUI(services.authService(), services.employeeService(),
+                services.departmentService(), io, tablePrinter);
 
         AdminMenuFactory adminMenuFactory = new AdminMenuFactory(departmentUI, employeeUI,
                 courseUI, classUI, teachingUI, studentUI, scoreUI,
                 statisticsUI, warningUI, accountUI, io);
         TeacherMenuFactory teacherMenuFactory = new TeacherMenuFactory(classUI, studentUI,
                 courseUI, scoreUI, statisticsUI, warningUI, accountUI, io);
-        LoginUI loginUI = new LoginUI(authService, io, adminMenuFactory, teacherMenuFactory);
+        LoginUI loginUI = new LoginUI(services.authService(), io,
+                adminMenuFactory, teacherMenuFactory);
 
         try {
             loginUI.run();
@@ -174,23 +132,103 @@ public class ApplicationBootstrap {
         }
     }
 
-    /**
-     * 兜底保存全部仓储并重写诊断日志；保存失败只警告，不阻断退出。
-     */
-    public void shutdown() {
-        if (!started) {
-            return;
+    private Services initializeDerbyAndServices() {
+        Path appHome = resolveAppHome();
+        System.setProperty("derby.system.home", appHome.toString());
+        registerShutdownHookOnce();
+
+        dbManager = DerbyDatabaseManager.forDirectory(DERBY_DB_NAME);
+        DerbySchemaInitializer schemaInitializer = new DerbySchemaInitializer(dbManager);
+        TransactionRunner transactionRunner = new DerbyTransactionRunner(dbManager);
+
+        JdbcDepartmentDao departmentDao = new JdbcDepartmentDao(dbManager);
+        JdbcEmployeeDao employeeDao = new JdbcEmployeeDao(dbManager);
+        JdbcCourseDao courseDao = new JdbcCourseDao(dbManager);
+        JdbcSchoolClassDao classDao = new JdbcSchoolClassDao(dbManager);
+        JdbcClassCourseDao classCourseDao = new JdbcClassCourseDao(dbManager);
+        JdbcStudentDao studentDao = new JdbcStudentDao(dbManager);
+        JdbcScoreDao scoreDao = new JdbcScoreDao(dbManager);
+
+        Path csvSeedDir = resolveCsvSeedDir(appHome);
+        DerbySeedImporter seedImporter = new DerbySeedImporter(
+                dbManager, schemaInitializer,
+                departmentDao, employeeDao, courseDao, classDao,
+                classCourseDao, studentDao, scoreDao, passwordHasher);
+        seedImporter.initializeAndSeed(csvSeedDir);
+
+        Session session = new Session();
+        AuthService authService = new AuthService(employeeDao, passwordHasher, session);
+        DepartmentService departmentService = new DepartmentService(departmentDao, employeeDao, session);
+        EmployeeService employeeService = new EmployeeService(employeeDao, departmentDao,
+                classDao, classCourseDao, passwordHasher, session);
+        CourseService courseService = new CourseService(courseDao, classCourseDao, scoreDao, session);
+        ClassService classService = new ClassService(classDao, employeeDao,
+                studentDao, classCourseDao, scoreDao, session);
+        TeachingService teachingService = new TeachingService(classCourseDao, classDao,
+                courseDao, employeeDao, scoreDao, session);
+        StudentService studentService = new StudentService(studentDao, classDao,
+                classCourseDao, scoreDao, transactionRunner, session);
+        ScoreService scoreService = new ScoreService(scoreDao, studentDao,
+                classCourseDao, classDao, session);
+        StatisticsService statisticsService = new StatisticsService(studentDao, classDao,
+                classCourseDao, scoreDao, courseDao, employeeDao, session);
+        WarningService warningService = new WarningService(statisticsService, session,
+                studentDao, classDao, classCourseDao);
+
+        return new Services(session, authService, departmentService, employeeService,
+                courseService, classService, teachingService, studentService,
+                scoreService, statisticsService, warningService);
+    }
+
+    private Path resolveCsvSeedDir(Path appHome) {
+        Path appData = appHome.resolve("data");
+        if (Files.isDirectory(appData)) {
+            return appData;
         }
-        for (CsvRepository<?> repository : repositories) {
+        Path cwdData = Path.of("data");
+        if (Files.isDirectory(cwdData)) {
+            return cwdData;
+        }
+        return null;
+    }
+
+    private void registerShutdownHookOnce() {
+        if (shutdownHookRegistered.compareAndSet(false, true)) {
             try {
-                repository.saveAll();
-            } catch (DataAccessException e) {
-                System.err.println("警告：保存 "
-                        + repository.file().getFileName() + " 失败：" + e.getMessage());
+                Runtime.getRuntime().addShutdownHook(new Thread(this::shutdown, "derby-shutdown"));
+            } catch (IllegalStateException ignored) {
+                // JVM 已处于关闭过程中
             }
         }
-        if (diagnostics != null) {
-            diagnostics.writeTo(dataDir.resolve("load-errors.log"));
+    }
+
+    /**
+     * 幂等关闭 Apache Derby 嵌入式数据库。
+     */
+    public void shutdown() {
+        if (!shutdownDone.compareAndSet(false, true)) {
+            return;
         }
+        if (dbManager != null) {
+            try {
+                dbManager.shutdown();
+            } catch (DataAccessException e) {
+                System.err.println("警告：关闭数据库失败：" + e.getMessage());
+            }
+        }
+    }
+
+    private record Services(
+            Session session,
+            AuthService authService,
+            DepartmentService departmentService,
+            EmployeeService employeeService,
+            CourseService courseService,
+            ClassService classService,
+            TeachingService teachingService,
+            StudentService studentService,
+            ScoreService scoreService,
+            StatisticsService statisticsService,
+            WarningService warningService) {
     }
 }

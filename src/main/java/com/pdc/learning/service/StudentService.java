@@ -8,7 +8,11 @@ import com.pdc.learning.model.Student;
 import com.pdc.learning.model.enums.ClassStatus;
 import com.pdc.learning.model.enums.Gender;
 import com.pdc.learning.model.enums.StudentStatus;
+import com.pdc.learning.persistence.ClassCourseRepository;
 import com.pdc.learning.persistence.Repository;
+import com.pdc.learning.persistence.ScoreRepository;
+import com.pdc.learning.persistence.StudentRepository;
+import com.pdc.learning.persistence.TransactionRunner;
 import com.pdc.learning.util.Validators;
 
 import java.time.LocalDate;
@@ -22,21 +26,33 @@ import java.util.Objects;
  */
 public class StudentService {
 
-    private final Repository<Student> studentRepository;
+    private final StudentRepository studentRepository;
     private final Repository<SchoolClass> classRepository;
-    private final Repository<ClassCourse> classCourseRepository;
-    private final Repository<Score> scoreRepository;
+    private final ClassCourseRepository classCourseRepository;
+    private final ScoreRepository scoreRepository;
+    private final TransactionRunner transactionRunner;
     private final Session session;
 
-    public StudentService(Repository<Student> studentRepository,
+    public StudentService(StudentRepository studentRepository,
                           Repository<SchoolClass> classRepository,
-                          Repository<ClassCourse> classCourseRepository,
-                          Repository<Score> scoreRepository,
+                          ClassCourseRepository classCourseRepository,
+                          ScoreRepository scoreRepository,
+                          Session session) {
+        this(studentRepository, classRepository, classCourseRepository, scoreRepository,
+                TransactionRunner.direct(), session);
+    }
+
+    public StudentService(StudentRepository studentRepository,
+                          Repository<SchoolClass> classRepository,
+                          ClassCourseRepository classCourseRepository,
+                          ScoreRepository scoreRepository,
+                          TransactionRunner transactionRunner,
                           Session session) {
         this.studentRepository = studentRepository;
         this.classRepository = classRepository;
         this.classCourseRepository = classCourseRepository;
         this.scoreRepository = scoreRepository;
+        this.transactionRunner = Objects.requireNonNull(transactionRunner, "transactionRunner");
         this.session = session;
     }
 
@@ -65,10 +81,7 @@ public class StudentService {
         if (!session.isAdmin() && (!session.isTeacher() || !teachesClass(schoolClass.getId()))) {
             throw new BusinessException("无权查看该班级的学生");
         }
-        List<Student> result = studentRepository.findAll(
-                student -> student.getClassId() == classId);
-        result.sort(Comparator.comparing(Student::getStudentNo));
-        return List.copyOf(result);
+        return studentRepository.findByClassId(classId);
     }
 
     public Student create(String studentNo,
@@ -117,11 +130,10 @@ public class StudentService {
         if (hasScoreInFinishedClass(id)) {
             throw new BusinessException("该生在已结业班级的教学任务下有成绩，不得删除");
         }
-        for (Score score : scoreRepository.findAll(
-                item -> item.getStudentId() == id)) {
-            scoreRepository.delete(score.getId());
-        }
-        studentRepository.delete(id);
+        transactionRunner.runInTransaction(() -> {
+            scoreRepository.deleteByStudentId(id);
+            studentRepository.delete(id);
+        });
     }
 
     public void transfer(long studentId, long targetClassId) {
@@ -184,14 +196,16 @@ public class StudentService {
 
     private boolean teachesClass(long classId) {
         Long teacherId = session.teacherId();
-        return classCourseRepository.findFirst(classCourse ->
-                classCourse.getClassId() == classId
-                        && Objects.equals(classCourse.getTeacherId(), teacherId)).isPresent();
+        for (ClassCourse classCourse : classCourseRepository.findByClassId(classId)) {
+            if (Objects.equals(classCourse.getTeacherId(), teacherId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean hasScoreInFinishedClass(long studentId) {
-        for (Score score : scoreRepository.findAll(
-                item -> item.getStudentId() == studentId)) {
+        for (Score score : scoreRepository.findByStudentId(studentId)) {
             ClassCourse classCourse = classCourseRepository
                     .findById(score.getClassCourseId()).orElse(null);
             if (classCourse == null) {
@@ -217,7 +231,7 @@ public class StudentService {
     }
 
     private long currentStudentCount(long classId) {
-        return studentRepository.findAll(student -> student.getClassId() == classId).size();
+        return studentRepository.countByClassId(classId);
     }
 
     private void ensureStudentNoUnique(String studentNo, long excludeId) {
