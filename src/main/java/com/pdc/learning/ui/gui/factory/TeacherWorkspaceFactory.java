@@ -12,8 +12,13 @@ import com.pdc.learning.service.StudentService;
 import com.pdc.learning.service.TeachingService;
 import com.pdc.learning.service.WarningService;
 import com.pdc.learning.ui.gui.event.DataChangeNotifier;
+import com.pdc.learning.ui.gui.panel.ClassPanel;
 import com.pdc.learning.ui.gui.panel.CoursePanel;
 import com.pdc.learning.ui.gui.panel.ProfilePanel;
+import com.pdc.learning.ui.gui.panel.StudentPanel;
+import com.pdc.learning.ui.gui.panel.TeachingPanel;
+
+import javax.swing.JTabbedPane;
 
 import java.util.List;
 import java.util.Objects;
@@ -60,21 +65,24 @@ public class TeacherWorkspaceFactory implements WorkspaceFactory {
     public WorkspaceSpec createWorkspace(Session session, DataChangeNotifier notifier) {
         session.requireTeacher();
 
+        ClassPanel myClassPanel = new ClassPanel(
+                classService, studentService, employeeService, notifier, true);
+        TeachingPanel myTeachingPanel = new TeachingPanel(
+                teachingService, classService, courseService, employeeService, notifier, true);
+        JTabbedPane myTeachingTabs = new JTabbedPane();
+        myTeachingTabs.setOpaque(false);
+        myTeachingTabs.addTab("我的任课班级", myClassPanel);
+        myTeachingTabs.addTab("我的教学任务", myTeachingPanel);
+
+        StudentPanel myStudentPanel = new StudentPanel(
+                studentService, classService, notifier, true);
         CoursePanel coursePanel = new CoursePanel(courseService, notifier, true);
         ProfilePanel profilePanel = new ProfilePanel(
                 authService, employeeService, departmentService, notifier);
 
         List<NavItem> navItems = List.of(
-                new NavItem("my-classes", "我的教学工作台", "我的班级与任务",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-14", "我的任课班级与教学任务",
-                                "自动按当前登录教师身份过滤，仅展示本人担任班主任或任课教师的班级与课程任务。",
-                                "M3 教务与教师视图阶段")),
-                new NavItem("my-students", "我的教学工作台", "我的学生名单",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-15", "我的学生（只读）",
-                                "自动聚焦本人任课班级在读学生名单，隐去学籍新增/删除/转班操作按钮，支持关键字检索。",
-                                "M3 教务与教师视图阶段")),
+                new NavItem("my-classes", "我的教学工作台", "我的班级与任务", myTeachingTabs),
+                new NavItem("my-students", "我的教学工作台", "我的学生名单", myStudentPanel),
                 new NavItem("courses", "我的教学工作台", "课程目录查看", coursePanel),
                 new NavItem("scores", "成绩与学业分析", "成绩管理",
                         WorkspaceFactory.createPlaceholderPanel(

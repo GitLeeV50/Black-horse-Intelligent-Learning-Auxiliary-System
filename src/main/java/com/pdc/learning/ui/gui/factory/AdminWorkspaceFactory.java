@@ -12,10 +12,13 @@ import com.pdc.learning.service.StudentService;
 import com.pdc.learning.service.TeachingService;
 import com.pdc.learning.service.WarningService;
 import com.pdc.learning.ui.gui.event.DataChangeNotifier;
+import com.pdc.learning.ui.gui.panel.ClassPanel;
 import com.pdc.learning.ui.gui.panel.CoursePanel;
 import com.pdc.learning.ui.gui.panel.DepartmentPanel;
 import com.pdc.learning.ui.gui.panel.EmployeePanel;
 import com.pdc.learning.ui.gui.panel.ProfilePanel;
+import com.pdc.learning.ui.gui.panel.StudentPanel;
+import com.pdc.learning.ui.gui.panel.TeachingPanel;
 
 import java.util.List;
 import java.util.Objects;
@@ -65,6 +68,12 @@ public class AdminWorkspaceFactory implements WorkspaceFactory {
         DepartmentPanel departmentPanel = new DepartmentPanel(departmentService, notifier);
         EmployeePanel employeePanel = new EmployeePanel(employeeService, departmentService, notifier);
         CoursePanel coursePanel = new CoursePanel(courseService, notifier, false);
+        ClassPanel classPanel = new ClassPanel(
+                classService, studentService, employeeService, notifier, false);
+        TeachingPanel teachingPanel = new TeachingPanel(
+                teachingService, classService, courseService, employeeService, notifier, false);
+        StudentPanel studentPanel = new StudentPanel(
+                studentService, classService, notifier, false);
         ProfilePanel profilePanel = new ProfilePanel(
                 authService, employeeService, departmentService, notifier);
 
@@ -72,21 +81,9 @@ public class AdminWorkspaceFactory implements WorkspaceFactory {
                 new NavItem("departments", "组织与人员", "部门管理", departmentPanel),
                 new NavItem("employees", "组织与人员", "员工管理", employeePanel),
                 new NavItem("courses", "教务与教学", "课程目录", coursePanel),
-                new NavItem("classes", "教务与教学", "班级管理",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-07 / UC-07a", "班级管理与筛选",
-                                "维护班级容量、开结班日期与班主任指派，支持按状态筛选与 PLANNED → ACTIVE → FINISHED 流转。",
-                                "M3 教务主表面板")),
-                new NavItem("teachings", "教务与教学", "教学任务",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-08", "教学任务与任课教师",
-                                "维护班级开课绑定关系（CLASS_COURSES），支持为教学任务指派或改派任课教师。",
-                                "M3 教务主表面板")),
-                new NavItem("students", "学籍与学业", "学生学籍",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-09 / UC-09a", "学生档案与转班",
-                                "支持学籍 CRUD、按班级/状态筛选、级联成绩删除以及展示目标班级剩余名额的安全转班弹窗。",
-                                "M3 教务主表面板")),
+                new NavItem("classes", "教务与教学", "班级管理", classPanel),
+                new NavItem("teachings", "教务与教学", "教学任务", teachingPanel),
+                new NavItem("students", "学籍与学业", "学生学籍", studentPanel),
                 new NavItem("scores", "学籍与学业", "成绩管理",
                         WorkspaceFactory.createPlaceholderPanel(
                                 "UC-10 / UC-10a", "成绩单录与批量录分",
