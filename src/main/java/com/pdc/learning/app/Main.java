@@ -5,7 +5,7 @@ import com.pdc.learning.persistence.derby.JdbcExceptionTranslator;
 import com.pdc.learning.ui.ConsoleIO;
 
 /**
- * 程序入口。后续 M3 将默认启动 Swing GUI，传入 {@code --cui} 可进入控制台模式。
+ * 程序入口。默认启动 Swing + FlatLaf GUI，传入 {@code --cui} 可进入控制台模式。
  */
 public final class Main {
 

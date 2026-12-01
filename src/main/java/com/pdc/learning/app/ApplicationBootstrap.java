@@ -1,6 +1,7 @@
 package com.pdc.learning.app;
 
 import com.pdc.learning.exception.DataAccessException;
+import com.pdc.learning.model.enums.Role;
 import com.pdc.learning.persistence.TransactionRunner;
 import com.pdc.learning.persistence.derby.DerbyDatabaseManager;
 import com.pdc.learning.persistence.derby.DerbySchemaInitializer;
@@ -10,6 +11,7 @@ import com.pdc.learning.persistence.derby.JdbcClassCourseDao;
 import com.pdc.learning.persistence.derby.JdbcCourseDao;
 import com.pdc.learning.persistence.derby.JdbcDepartmentDao;
 import com.pdc.learning.persistence.derby.JdbcEmployeeDao;
+import com.pdc.learning.persistence.derby.JdbcExceptionTranslator;
 import com.pdc.learning.persistence.derby.JdbcSchoolClassDao;
 import com.pdc.learning.persistence.derby.JdbcScoreDao;
 import com.pdc.learning.persistence.derby.JdbcStudentDao;
@@ -29,6 +31,14 @@ import com.pdc.learning.ui.ConsoleIO;
 import com.pdc.learning.ui.LoginUI;
 import com.pdc.learning.ui.TablePrinter;
 import com.pdc.learning.ui.TeacherMenuFactory;
+import com.pdc.learning.ui.gui.LoginFrame;
+import com.pdc.learning.ui.gui.MainFrame;
+import com.pdc.learning.ui.gui.ThemeSupport;
+import com.pdc.learning.ui.gui.event.DataChangeNotifier;
+import com.pdc.learning.ui.gui.factory.AdminWorkspaceFactory;
+import com.pdc.learning.ui.gui.factory.TeacherWorkspaceFactory;
+import com.pdc.learning.ui.gui.factory.WorkspaceFactory;
+import com.pdc.learning.ui.gui.factory.WorkspaceSpec;
 import com.pdc.learning.ui.view.AccountUI;
 import com.pdc.learning.ui.view.ClassUI;
 import com.pdc.learning.ui.view.CourseUI;
@@ -41,6 +51,8 @@ import com.pdc.learning.ui.view.TeachingUI;
 import com.pdc.learning.ui.view.WarningUI;
 import com.pdc.learning.util.PasswordHasher;
 
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
@@ -84,7 +96,92 @@ public class ApplicationBootstrap {
     }
 
     public void start() {
-        startCui();
+        startGui();
+    }
+
+    /**
+     * 启动默认 Swing + FlatLaf 图形工作台（运行在 Apache Derby Embedded 模式）。
+     */
+    public void startGui() {
+        ThemeSupport.setup();
+        installGuiExceptionHandler();
+
+        final Services services;
+        try {
+            services = initializeDerbyAndServices();
+        } catch (DataAccessException ex) {
+            if (JdbcExceptionTranslator.isDatabaseLocked(ex)) {
+                JOptionPane.showMessageDialog(
+                        null,
+                        "启动失败：系统已在运行中，数据库被占用，请勿重复启动。",
+                        "启动失败",
+                        JOptionPane.ERROR_MESSAGE);
+            } else {
+                ThemeSupport.showSystemError(null, "数据库初始化失败", ex);
+            }
+            shutdown();
+            System.exit(1);
+            return;
+        }
+
+        WorkspaceFactory adminFactory = new AdminWorkspaceFactory(
+                services.authService(),
+                services.departmentService(),
+                services.employeeService(),
+                services.courseService(),
+                services.classService(),
+                services.teachingService(),
+                services.studentService(),
+                services.scoreService(),
+                services.statisticsService(),
+                services.warningService());
+        WorkspaceFactory teacherFactory = new TeacherWorkspaceFactory(
+                services.authService(),
+                services.departmentService(),
+                services.employeeService(),
+                services.courseService(),
+                services.classService(),
+                services.teachingService(),
+                services.studentService(),
+                services.scoreService(),
+                services.statisticsService(),
+                services.warningService());
+        DataChangeNotifier notifier = DataChangeNotifier.forSwingEdt();
+
+        SwingUtilities.invokeLater(() -> showLoginWindow(services, adminFactory, teacherFactory, notifier));
+    }
+
+    private void showLoginWindow(Services services,
+                                 WorkspaceFactory adminFactory,
+                                 WorkspaceFactory teacherFactory,
+                                 DataChangeNotifier notifier) {
+        LoginFrame loginFrame = new LoginFrame(
+                services.authService(),
+                user -> {
+                    notifier.clearAll();
+                    WorkspaceFactory factory = user.getRole() == Role.ADMIN ? adminFactory : teacherFactory;
+                    WorkspaceSpec spec = factory.createWorkspace(services.session(), notifier);
+                    MainFrame mainFrame = new MainFrame(
+                            spec,
+                            services.authService(),
+                            notifier,
+                            () -> showLoginWindow(services, adminFactory, teacherFactory, notifier),
+                            this::exitGuiApplication);
+                    mainFrame.setVisible(true);
+                },
+                this::exitGuiApplication);
+        loginFrame.setVisible(true);
+    }
+
+    private void exitGuiApplication() {
+        shutdown();
+        System.exit(0);
+    }
+
+    private static void installGuiExceptionHandler() {
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) ->
+                SwingUtilities.invokeLater(() ->
+                        ThemeSupport.showSystemError(null, "系统异常", throwable)));
     }
 
     public void startCui() {
