@@ -16,8 +16,10 @@ import com.pdc.learning.ui.gui.panel.ClassPanel;
 import com.pdc.learning.ui.gui.panel.CoursePanel;
 import com.pdc.learning.ui.gui.panel.ProfilePanel;
 import com.pdc.learning.ui.gui.panel.ScorePanel;
+import com.pdc.learning.ui.gui.panel.StatisticsPanel;
 import com.pdc.learning.ui.gui.panel.StudentPanel;
 import com.pdc.learning.ui.gui.panel.TeachingPanel;
+import com.pdc.learning.ui.gui.panel.WarningPanel;
 
 import javax.swing.JTabbedPane;
 
@@ -80,6 +82,10 @@ public class TeacherWorkspaceFactory implements WorkspaceFactory {
         CoursePanel coursePanel = new CoursePanel(courseService, notifier, true);
         ScorePanel scorePanel = new ScorePanel(
                 scoreService, classService, teachingService, studentService, courseService, employeeService, notifier);
+        StatisticsPanel statisticsPanel = new StatisticsPanel(
+                statisticsService, classService, scoreService, notifier);
+        WarningPanel warningPanel = new WarningPanel(
+                warningService, classService, notifier);
         ProfilePanel profilePanel = new ProfilePanel(
                 authService, employeeService, departmentService, notifier);
 
@@ -88,16 +94,8 @@ public class TeacherWorkspaceFactory implements WorkspaceFactory {
                 new NavItem("my-students", "我的教学工作台", "我的学生名单", myStudentPanel),
                 new NavItem("courses", "我的教学工作台", "课程目录查看", coursePanel),
                 new NavItem("scores", "成绩与学业分析", "成绩管理", scorePanel),
-                new NavItem("statistics", "成绩与学业分析", "统计分析",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-11 / UC-12", "班级与学生统计分析",
-                                "查看本人所授班级的平均分、及格率、Java2D 分数分布柱状图以及学生个人明细。",
-                                "M4 成绩与可视化阶段")),
-                new NavItem("warnings", "成绩与学业分析", "学习预警",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-13", "班级 R1–R6 学习预警",
-                                "按风险级别高亮展示高危学情学生与全部命中规则详情，协助及时学业干预。",
-                                "M4 成绩与可视化阶段")),
+                new NavItem("statistics", "成绩与学业分析", "统计分析", statisticsPanel),
+                new NavItem("warnings", "成绩与学业分析", "学习预警", warningPanel),
                 new NavItem(PROFILE_KEY, "个人中心", "我的资料", profilePanel));
 
         return new WorkspaceSpec(
