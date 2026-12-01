@@ -114,6 +114,7 @@ public class EmployeeService {
         employee.updateDepartment(departmentId);
         employee.changeRole(role);
         employeeRepository.save(employee);
+        session.syncIfCurrentUser(employee);
     }
 
     public void delete(long id) {
@@ -165,6 +166,7 @@ public class EmployeeService {
         }
         employee.changeStatus(status);
         employeeRepository.save(employee);
+        session.syncIfCurrentUser(employee);
     }
 
     public void changeRole(long id, Role role) {
@@ -179,6 +181,7 @@ public class EmployeeService {
         validateRoleChange(employee, role);
         employee.changeRole(role);
         employeeRepository.save(employee);
+        session.syncIfCurrentUser(employee);
     }
 
     public void resetPassword(long id, String newPassword) {
@@ -188,6 +191,7 @@ public class EmployeeService {
         String salt = passwordHasher.generateSalt();
         employee.updatePassword(salt, passwordHasher.hash(validPassword, salt));
         employeeRepository.save(employee);
+        session.syncIfCurrentUser(employee);
     }
 
     public Employee findById(long id) {

@@ -24,6 +24,15 @@ public class Session {
         this.currentUser = null;
     }
 
+    /**
+     * 在分离实体持久化（如 JDBC DAO）场景下，若当前登录用户资料/角色/状态被更新，同步刷新会话缓存。
+     */
+    public void syncIfCurrentUser(Employee updated) {
+        if (updated != null && currentUser != null && currentUser.getId() == updated.getId()) {
+            this.currentUser = updated;
+        }
+    }
+
     public Optional<Employee> currentUser() {
         return Optional.ofNullable(currentUser);
     }
