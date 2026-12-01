@@ -12,6 +12,7 @@ import com.pdc.learning.service.StudentService;
 import com.pdc.learning.service.TeachingService;
 import com.pdc.learning.service.WarningService;
 import com.pdc.learning.ui.gui.event.DataChangeNotifier;
+import com.pdc.learning.ui.gui.panel.CoursePanel;
 import com.pdc.learning.ui.gui.panel.ProfilePanel;
 
 import java.util.List;
@@ -59,6 +60,7 @@ public class TeacherWorkspaceFactory implements WorkspaceFactory {
     public WorkspaceSpec createWorkspace(Session session, DataChangeNotifier notifier) {
         session.requireTeacher();
 
+        CoursePanel coursePanel = new CoursePanel(courseService, notifier, true);
         ProfilePanel profilePanel = new ProfilePanel(
                 authService, employeeService, departmentService, notifier);
 
@@ -73,11 +75,7 @@ public class TeacherWorkspaceFactory implements WorkspaceFactory {
                                 "UC-15", "我的学生（只读）",
                                 "自动聚焦本人任课班级在读学生名单，隐去学籍新增/删除/转班操作按钮，支持关键字检索。",
                                 "M3 教务与教师视图阶段")),
-                new NavItem("courses", "我的教学工作台", "课程目录查看",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-06a", "全校课程目录（只读）",
-                                "浏览课程编码、名称与教学大纲描述，支持即时搜索与列排序。",
-                                "M3 下一批核心 CRUD 面板")),
+                new NavItem("courses", "我的教学工作台", "课程目录查看", coursePanel),
                 new NavItem("scores", "成绩与学业分析", "成绩管理",
                         WorkspaceFactory.createPlaceholderPanel(
                                 "UC-10 / UC-10a", "任课成绩与批量录分",

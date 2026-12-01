@@ -12,6 +12,9 @@ import com.pdc.learning.service.StudentService;
 import com.pdc.learning.service.TeachingService;
 import com.pdc.learning.service.WarningService;
 import com.pdc.learning.ui.gui.event.DataChangeNotifier;
+import com.pdc.learning.ui.gui.panel.CoursePanel;
+import com.pdc.learning.ui.gui.panel.DepartmentPanel;
+import com.pdc.learning.ui.gui.panel.EmployeePanel;
 import com.pdc.learning.ui.gui.panel.ProfilePanel;
 
 import java.util.List;
@@ -59,25 +62,16 @@ public class AdminWorkspaceFactory implements WorkspaceFactory {
     public WorkspaceSpec createWorkspace(Session session, DataChangeNotifier notifier) {
         session.requireAdmin();
 
+        DepartmentPanel departmentPanel = new DepartmentPanel(departmentService, notifier);
+        EmployeePanel employeePanel = new EmployeePanel(employeeService, departmentService, notifier);
+        CoursePanel coursePanel = new CoursePanel(courseService, notifier, false);
         ProfilePanel profilePanel = new ProfilePanel(
                 authService, employeeService, departmentService, notifier);
 
         List<NavItem> navItems = List.of(
-                new NavItem("departments", "组织与人员", "部门管理",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-04 / UC-04a", "部门管理与搜索",
-                                "管理院系或教学部门的增删改查及关键字搜索，保障员工归属部门引用完整性。",
-                                "M3 下一批核心 CRUD 面板")),
-                new NavItem("employees", "组织与人员", "员工管理",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-05 / UC-05a", "员工与权限管理",
-                                "管理系统管理员与教师账号（CRUD、启停状态切换、角色调整及密码重置），内置末位启用管理员保护。",
-                                "M3 下一批核心 CRUD 面板")),
-                new NavItem("courses", "教务与教学", "课程目录",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-06 / UC-06a", "课程目录管理",
-                                "维护全校课程编码、名称与简介；课程目录同时向教师端以只读模式开放查询。",
-                                "M3 下一批核心 CRUD 面板")),
+                new NavItem("departments", "组织与人员", "部门管理", departmentPanel),
+                new NavItem("employees", "组织与人员", "员工管理", employeePanel),
+                new NavItem("courses", "教务与教学", "课程目录", coursePanel),
                 new NavItem("classes", "教务与教学", "班级管理",
                         WorkspaceFactory.createPlaceholderPanel(
                                 "UC-07 / UC-07a", "班级管理与筛选",
