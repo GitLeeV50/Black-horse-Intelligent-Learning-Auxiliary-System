@@ -79,6 +79,7 @@ public final class CsvExportHelper {
             }
         }
 
+        // 先写盘并关闭流，确认落盘成功后再提示，避免用户在缓冲区未 flush 时打开空文件
         try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
             writer.write('\uFEFF');
             if (headers != null && headers.length > 0) {
@@ -91,13 +92,15 @@ public final class CsvExportHelper {
                     writer.newLine();
                 }
             }
-            JOptionPane.showMessageDialog(
-                    parent,
-                    "已成功导出 " + (rows == null ? 0 : rows.size()) + " 条记录：\n" + path.toAbsolutePath(),
-                    "导出成功",
-                    JOptionPane.INFORMATION_MESSAGE);
+            writer.flush();
         } catch (IOException ex) {
             ThemeSupport.showSystemError(parent, "导出 CSV 失败", ex);
+            return;
         }
+        JOptionPane.showMessageDialog(
+                parent,
+                "已成功导出 " + (rows == null ? 0 : rows.size()) + " 条记录：\n" + path.toAbsolutePath(),
+                "导出成功",
+                JOptionPane.INFORMATION_MESSAGE);
     }
 }
