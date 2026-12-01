@@ -15,6 +15,7 @@ import com.pdc.learning.ui.gui.event.DataChangeNotifier;
 import com.pdc.learning.ui.gui.panel.ClassPanel;
 import com.pdc.learning.ui.gui.panel.CoursePanel;
 import com.pdc.learning.ui.gui.panel.ProfilePanel;
+import com.pdc.learning.ui.gui.panel.ScorePanel;
 import com.pdc.learning.ui.gui.panel.StudentPanel;
 import com.pdc.learning.ui.gui.panel.TeachingPanel;
 
@@ -77,6 +78,8 @@ public class TeacherWorkspaceFactory implements WorkspaceFactory {
         StudentPanel myStudentPanel = new StudentPanel(
                 studentService, classService, notifier, true);
         CoursePanel coursePanel = new CoursePanel(courseService, notifier, true);
+        ScorePanel scorePanel = new ScorePanel(
+                scoreService, classService, teachingService, studentService, courseService, employeeService, notifier);
         ProfilePanel profilePanel = new ProfilePanel(
                 authService, employeeService, departmentService, notifier);
 
@@ -84,11 +87,7 @@ public class TeacherWorkspaceFactory implements WorkspaceFactory {
                 new NavItem("my-classes", "我的教学工作台", "我的班级与任务", myTeachingTabs),
                 new NavItem("my-students", "我的教学工作台", "我的学生名单", myStudentPanel),
                 new NavItem("courses", "我的教学工作台", "课程目录查看", coursePanel),
-                new NavItem("scores", "成绩与学业分析", "成绩管理",
-                        WorkspaceFactory.createPlaceholderPanel(
-                                "UC-10 / UC-10a", "任课成绩与批量录分",
-                                "教师仅可录入或修改本人任课 ClassCourse 的学生成绩，支持 BatchScoreDialog 与 CSV 导出。",
-                                "M4 成绩与可视化阶段")),
+                new NavItem("scores", "成绩与学业分析", "成绩管理", scorePanel),
                 new NavItem("statistics", "成绩与学业分析", "统计分析",
                         WorkspaceFactory.createPlaceholderPanel(
                                 "UC-11 / UC-12", "班级与学生统计分析",
