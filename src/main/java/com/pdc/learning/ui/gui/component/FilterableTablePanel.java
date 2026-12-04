@@ -21,13 +21,18 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
+import java.util.function.IntSupplier;
 
 /**
  * 可搜索、可点击表头排序、支持扩展筛选控件的通用表格容器。
@@ -38,9 +43,13 @@ public class FilterableTablePanel extends JPanel {
     private final JTable table;
     private final TableRowSorter<DefaultTableModel> sorter;
     private final JTextField searchField;
+    private final JPanel topBar;
+    private final JPanel searchRow;
+    private final JPanel leftBar;
     private final JPanel filterControlsPanel;
     private final JLabel statusCountLabel;
     private IntPredicate customRowPredicate;
+    private int lastLayoutWidth = -1;
 
     public FilterableTablePanel(String searchPlaceholder, String... columnNames) {
         setLayout(new BorderLayout(0, 8));
@@ -58,14 +67,24 @@ public class FilterableTablePanel extends JPanel {
         this.sorter = new TableRowSorter<>(model);
         table.setRowSorter(sorter);
 
-        JPanel topBar = new JPanel();
+        this.topBar = new JPanel();
         topBar.setLayout(new BoxLayout(topBar, BoxLayout.Y_AXIS));
         topBar.setOpaque(false);
 
-        JPanel searchRow = new JPanel(new BorderLayout(8, 0));
+        this.searchRow = new JPanel(new BorderLayout(8, 0));
         searchRow.setOpaque(false);
+        searchRow.setAlignmentX(LEFT_ALIGNMENT);
 
-        JPanel leftBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        this.statusCountLabel = new JLabel("共 0 条");
+        statusCountLabel.setFont(ThemeSupport.FONT_SMALL);
+        statusCountLabel.setForeground(ThemeSupport.TEXT_MUTED);
+        statusCountLabel.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
+
+        // 使用感知宽度的换行布局，窄窗口下自动折行并撑开高度，避免控件被裁剪
+        this.leftBar = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 4, () -> {
+            int width = getWidth();
+            return width > 0 ? Math.max(1, width - statusCountLabel.getPreferredSize().width - 12) : 0;
+        }));
         leftBar.setOpaque(false);
 
         this.searchField = new JTextField(22);
@@ -84,16 +103,12 @@ public class FilterableTablePanel extends JPanel {
         leftBar.add(searchField);
         leftBar.add(clearButton);
 
-        // 筛选控件独立成行：搜索行放不下时不再被 FlowLayout 挤出可视区域
-        this.filterControlsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        // 筛选控件独立成行且支持多行自动折行，窄窗口下同步扩展高度
+        this.filterControlsPanel = new JPanel(new WrapFlowLayout(FlowLayout.LEFT, 8, 6, this::getWidth));
         filterControlsPanel.setOpaque(false);
-        filterControlsPanel.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        filterControlsPanel.setAlignmentX(LEFT_ALIGNMENT);
+        filterControlsPanel.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
         filterControlsPanel.setVisible(false);
-
-        this.statusCountLabel = new JLabel("共 0 条");
-        statusCountLabel.setFont(ThemeSupport.FONT_SMALL);
-        statusCountLabel.setForeground(ThemeSupport.TEXT_MUTED);
-        statusCountLabel.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
 
         searchRow.add(leftBar, BorderLayout.CENTER);
         searchRow.add(statusCountLabel, BorderLayout.EAST);
@@ -125,11 +140,27 @@ public class FilterableTablePanel extends JPanel {
         });
     }
 
+    @Override
+    public void doLayout() {
+        int currentWidth = getWidth();
+        if (currentWidth != lastLayoutWidth) {
+            lastLayoutWidth = currentWidth;
+            // 宽度变化时先使顶部换行容器失效，保证 BorderLayout 按新宽度重算 topBar 高度
+            leftBar.invalidate();
+            searchRow.invalidate();
+            filterControlsPanel.invalidate();
+            topBar.invalidate();
+        }
+        super.doLayout();
+    }
+
     public void addFilterControl(JComponent component) {
         filterControlsPanel.add(component);
         filterControlsPanel.setVisible(filterControlsPanel.getComponentCount() > 0);
         filterControlsPanel.revalidate();
         filterControlsPanel.repaint();
+        revalidate();
+        repaint();
     }
 
     public void setCustomRowPredicate(IntPredicate predicate) {
@@ -253,5 +284,76 @@ public class FilterableTablePanel extends JPanel {
 
     public DefaultTableModel getModel() {
         return model;
+    }
+
+    /**
+     * 感知可用宽度的换行流式布局，避免标准 FlowLayout 在换行后仍返回单行高度导致控件被裁剪。
+     */
+    private static final class WrapFlowLayout extends FlowLayout {
+
+        private final IntSupplier availableWidthSupplier;
+
+        private WrapFlowLayout(int align, int hgap, int vgap, IntSupplier availableWidthSupplier) {
+            super(align, hgap, vgap);
+            this.availableWidthSupplier = availableWidthSupplier;
+        }
+
+        @Override
+        public Dimension preferredLayoutSize(Container target) {
+            return layoutSize(target, true);
+        }
+
+        @Override
+        public Dimension minimumLayoutSize(Container target) {
+            Dimension dim = layoutSize(target, false);
+            dim.width = 0;
+            return dim;
+        }
+
+        private Dimension layoutSize(Container target, boolean preferred) {
+            synchronized (target.getTreeLock()) {
+                int targetWidth = target.getWidth();
+                int suppliedWidth = availableWidthSupplier == null ? 0 : availableWidthSupplier.getAsInt();
+                if (suppliedWidth > 0) {
+                    targetWidth = suppliedWidth;
+                }
+                Insets insets = target.getInsets();
+                int hgap = getHgap();
+                int vgap = getVgap();
+                int horizontalInsetsAndGap = insets.left + insets.right + hgap * 2;
+                int maxWidth = targetWidth > 0
+                        ? Math.max(1, targetWidth - horizontalInsetsAndGap)
+                        : Integer.MAX_VALUE;
+
+                int totalWidth = 0;
+                int totalHeight = insets.top + insets.bottom + vgap * 2;
+                int rowWidth = 0;
+                int rowHeight = 0;
+
+                int count = target.getComponentCount();
+                for (int i = 0; i < count; i++) {
+                    Component member = target.getComponent(i);
+                    if (!member.isVisible()) {
+                        continue;
+                    }
+                    Dimension d = preferred ? member.getPreferredSize() : member.getMinimumSize();
+                    if (rowWidth > 0 && rowWidth + hgap + d.width > maxWidth) {
+                        totalWidth = Math.max(totalWidth, rowWidth);
+                        totalHeight += rowHeight + vgap;
+                        rowWidth = 0;
+                        rowHeight = 0;
+                    }
+                    if (rowWidth > 0) {
+                        rowWidth += hgap;
+                    }
+                    rowWidth += d.width;
+                    rowHeight = Math.max(rowHeight, d.height);
+                }
+
+                totalWidth = Math.max(totalWidth, rowWidth);
+                totalHeight += rowHeight;
+                return new Dimension(totalWidth + horizontalInsetsAndGap, totalHeight);
+            }
+        }
     }
 }
